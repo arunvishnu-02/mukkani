@@ -6,7 +6,7 @@ import { PrismaClient } from '@/generated/prisma/client'
 const NOTHING: Record<string, unknown> = { findUnique: null, findFirst: null, findMany: [], count: 0 }
 
 // Keep connections open between clicks (opening one costs several trips to the database) and stay
-// under the 15 connections Supabase's session pooler allows when two server processes run.
+// under Postgres's connection limit when two server processes run.
 const POOL = { connectionString: process.env.DATABASE_URL, max: 4, idleTimeoutMillis: 60_000, connectionTimeoutMillis: 10_000, keepAlive: true }
 
 // A dropped or busy connection is a blip, not a failure: read queries are tried again once or twice.

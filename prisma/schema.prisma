@@ -1,4 +1,4 @@
-// Mukkani CRM - Prisma schema (PostgreSQL, Supabase on the live site)
+// Mukkani CRM - Prisma schema (PostgreSQL, on the VPS)
 // Flow (plan doc, 10 Oct): Lead (Follow up) -> Trial box (one delivery) -> Monthly pack (26 delivery days, Mon-Sat).
 // Prisma 7: the database URL lives in prisma.config.ts.
 
