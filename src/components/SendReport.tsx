@@ -8,7 +8,7 @@ import { useState } from 'react'
 export function SendReport({ packageId, fileName, waHref, text, small }: { packageId: string; fileName: string; waHref: string; text: string; small?: boolean }) {
   const [state, setState] = useState<'idle' | 'making' | 'ready' | 'downloaded' | 'failed'>('idle')
 
-  async function makePdf(): Promise<File> {
+  async function makeFiles(): Promise<{ pdf: File; image: File }> {
     const frame = document.createElement('iframe')
     frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:900px;height:1400px;border:0'
     frame.src = `/print/report/${packageId}`
@@ -35,7 +35,11 @@ export function SendReport({ packageId, fileName, waHref, text, small }: { packa
       const ph = Math.min(297, (210 * h) / w)
       // Fit the page into A4: full width, or full height if the page is taller than A4.
       pdf.addImage(img, 'JPEG', 0, 0, (ph * w) / h, ph)
-      return new File([pdf.output('blob')], fileName, { type: 'application/pdf' })
+      const image = await (await fetch(img)).blob()
+      return {
+        pdf: new File([pdf.output('blob')], fileName, { type: 'application/pdf' }),
+        image: new File([image], fileName.replace(/\.pdf$/i, '.jpg'), { type: 'image/jpeg' }),
+      }
     } finally {
       frame.remove()
     }
@@ -44,11 +48,14 @@ export function SendReport({ packageId, fileName, waHref, text, small }: { packa
   // Step 1 (tap): make the PDF. Step 2 (tap again): share it or open WhatsApp. A browser only opens the share sheet
   // or a new window straight after a tap, and making the PDF takes a few seconds, so those can not be done in step 1.
   const [file, setFile] = useState<File | null>(null)
+  const [image, setImage] = useState<File | null>(null)
 
   async function make() {
     setState('making')
     try {
-      setFile(await Promise.race([makePdf(), new Promise<File>((_, bad) => setTimeout(() => bad(new Error('timeout')), 45000))]))
+      const made = await Promise.race([makeFiles(), new Promise<{ pdf: File; image: File }>((_, bad) => setTimeout(() => bad(new Error('timeout')), 45000))])
+      setFile(made.pdf)
+      setImage(made.image)
       setState('ready')
     } catch {
       setState('failed')
@@ -65,14 +72,14 @@ export function SendReport({ packageId, fileName, waHref, text, small }: { packa
     } catch (e) {
       if ((e as Error).name === 'AbortError') return
     }
-    save()
+    save(file)
     setState('downloaded')
   }
 
-  function save() {
-    if (!file) return
-    const url = URL.createObjectURL(file)
-    const a = Object.assign(document.createElement('a'), { href: url, download: fileName })
+  function save(f: File | null = file) {
+    if (!f) return
+    const url = URL.createObjectURL(f)
+    const a = Object.assign(document.createElement('a'), { href: url, download: f.name })
     document.body.appendChild(a)
     a.click()
     a.remove()
@@ -85,10 +92,11 @@ export function SendReport({ packageId, fileName, waHref, text, small }: { packa
       <span className="inline-flex flex-col items-start gap-1.5">
         <span className="flex flex-wrap gap-1.5">
           <button type="button" onClick={share} className={`${btn} bg-leaf text-white`}>Share PDF</button>
-          <button type="button" onClick={save} className={`${btn} border border-line bg-white`}>Save PDF</button>
+          <button type="button" onClick={() => save(file)} className={`${btn} border border-line bg-white`}>Save PDF</button>
+          <button type="button" onClick={() => save(image)} className={`${btn} border border-line bg-white`}>Save image</button>
           <a href={waHref} target="_blank" rel="noreferrer" className={`${btn} border border-line bg-white`}>Open WhatsApp</a>
         </span>
-        <span className="max-w-64 text-xs text-muted">{state === 'downloaded' ? 'PDF saved. In WhatsApp, attach it (📎 → Document).' : 'PDF is ready. Share it, or save it and attach it in WhatsApp.'}</span>
+        <span className="max-w-64 text-xs text-muted">{state === 'downloaded' ? 'PDF saved. In WhatsApp, attach it (📎 → Document).' : 'PDF and image are ready. Save the one you want and attach it in WhatsApp, or share it.'}</span>
       </span>
     )
   }
