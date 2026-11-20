@@ -311,6 +311,19 @@ model Menu {
   updatedAt  DateTime @updatedAt
 }
 
+// Weight of one box for a menu item and the excess left over, written by the kitchen for the day's summary sheet.
+model FruitWeight {
+  id        String   @id @default(uuid()) @db.Uuid
+  date      DateTime @db.Date
+  fruit     String
+  boxGrams  Float?
+  excessKg  Float?
+  byId      String?  @db.Uuid
+  updatedAt DateTime @updatedAt
+
+  @@unique([date, fruit])
+}
+
 // Fruit coming in (qty > 0, kind IN) and fruit used for boxes (kind USED), in kg.
 model StockEntry {
   id        String   @id @default(uuid()) @db.Uuid

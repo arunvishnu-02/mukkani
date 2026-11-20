@@ -3,7 +3,7 @@ import { day, fmtDay, parseDay } from '@/lib/dates'
 import { daySheet, groupByRegion, swapTotals } from '@/lib/queries'
 import { getSettings } from '@/lib/settings'
 import { isButtermilkDay } from '@/lib/plan'
-import { hasSwap, saladLine } from '@/lib/menu'
+import { hasSwap, menuItems, saladLine } from '@/lib/menu'
 import Link from 'next/link'
 import { requireUser } from '@/lib/auth'
 import { dayClose } from '@/lib/dayclose'
@@ -121,9 +121,10 @@ export default async function SheetPrint({ searchParams }: { searchParams: Promi
   const regions = [...grouped.entries()].sort((a, b) => a[0].localeCompare(b[0])).filter(([name]) => !sp.region || name === sp.region)
   if (regions.length === 0) return <div className="a4 flex items-center justify-center text-muted">No deliveries on {fmtDay(date)}.</div>
   // Day summary (first page when printing all regions): boxes per region, menu, drinks, raw fruit, wastage.
-  const [stock, waste] = await Promise.all([
+  const [stock, waste, weights] = await Promise.all([
     db.stockEntry.findMany({ where: { date } }),
     db.wastage.findMany({ where: { date } }),
+    db.fruitWeight.findMany({ where: { date } }),
   ])
   const kgBy = (rows: { fruit: string; kg: number }[]) => [...rows.reduce((m, r) => m.set(r.fruit, (m.get(r.fruit) ?? 0) + r.kg), new Map<string, number>())].sort((a, b) => b[1] - a[1])
   const raw = kgBy(stock.filter((e) => e.kind === 'IN').map((e) => ({ fruit: e.fruit, kg: e.qtyKg })))
@@ -144,22 +145,23 @@ export default async function SheetPrint({ searchParams }: { searchParams: Promi
   const tot = perRegion.reduce((a, r) => ({ customers: a.customers + r.customers, boxes: a.boxes + r.boxes, trials: a.trials + r.trials, total: a.total + r.total, drinks: a.drinks + r.drinks, takers: a.takers + r.takers, perWeekDay: a.perWeekDay + r.perWeekDay, leave: a.leave + r.leave }), { customers: 0, boxes: 0, trials: 0, total: 0, drinks: 0, takers: 0, perWeekDay: 0, leave: 0 })
   const saladBoxes = [...sheet.rows.filter((r) => !r.absent).map((r) => r.swap), ...sheet.trials.map((t) => t.swap)].filter((x) => x && x.saladAvoids.length > 0).length
   const swapsAll = swapTotals([...sheet.rows.filter((r) => !r.absent).map((r) => r.swap), ...sheet.trials.map((t) => t.swap)])
-  // The menu items of the day (fruits, customization fruits, salad) are printed in each box, so staff only write the kg.
-  const split = (s: string | null | undefined) => (s ?? '').split(/[,+&\n]| and /i).map((x) => x.trim()).filter(Boolean)
-  const menuNames = [...new Set([...split(sheet.menu?.fruits), ...split(sheet.menu?.swapFruits), ...split(sheet.menu?.salad)].map((x) => x))]
+  // The menu items of the day (fruits, customization fruits, salad) are printed in each box, so staff only write the numbers.
+  const menuNames = menuItems(sheet.menu)
   const key = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim()
   const lines = (rows: [string, number][]) => {
     const names = [...menuNames]
     for (const [f] of rows) if (!names.some((n) => key(n) === key(f))) names.push(f)
     return names.map((n) => ({ name: n, kg: rows.find(([f]) => key(f) === key(n))?.[1] ?? null }))
   }
+  const boxGrams: [string, number][] = weights.filter((w) => w.boxGrams != null).map((w) => [w.fruit, w.boxGrams!])
+  const excess: [string, number][] = weights.filter((w) => w.excessKg != null).map((w) => [w.fruit, w.excessKg!])
   const Weights = ({ title, rows, unit = 'kg', blank = false }: { title: string; rows: [string, number][]; unit?: string; blank?: boolean }) => {
-    const items = lines(blank ? [] : rows)
+    const items = lines(rows)
     return (
       <div className="rounded-xl border border-line p-3">
         <div className="mb-1.5 flex items-baseline justify-between text-xs font-bold uppercase"><span>{title}</span>{!blank && <span className="font-display text-base">{rows.length ? kg(sum(rows)) : '____ kg'}</span>}</div>
         {items.length ? items.map((i) => (
-          <div key={i.name} className="flex items-end gap-2 py-[3px] text-xs"><span className="flex-1 font-semibold">{i.name}</span>{i.kg != null ? <span className="tabular-nums">{kg(i.kg)}</span> : <span className="w-16 border-b border-ink/50 text-right text-muted">{unit}</span>}</div>
+          <div key={i.name} className="flex items-end gap-2 py-[3px] text-xs"><span className="flex-1 font-semibold">{i.name}</span>{i.kg != null ? <span className="tabular-nums">{unit === 'grams' ? `${Math.round(i.kg)} g` : kg(i.kg)}</span> : <span className="w-16 border-b border-ink/50 text-right text-muted">{unit}</span>}</div>
         )) : <div className="space-y-2 pt-1 text-xs text-muted">Write fruit and {unit}:{[0, 1, 2, 3].map((i) => <div key={i} className="h-4 border-b border-dashed border-ink/30" />)}</div>}
       </div>
     )
@@ -207,8 +209,8 @@ export default async function SheetPrint({ searchParams }: { searchParams: Promi
             <Weights title="Wastage" rows={wasted} />
           </div>
           <div className="mt-3 grid grid-cols-3 gap-3">
-            <Weights title="1 box weight" rows={[]} unit="grams" blank />
-            <Weights title="Excess" rows={[]} unit="kg" blank />
+            <Weights title="1 box weight" rows={boxGrams} unit="grams" blank />
+            <Weights title="Excess" rows={excess} unit="kg" blank />
             <div />
           </div>
           <div className="flex-1" />

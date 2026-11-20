@@ -10,6 +10,16 @@ export function splitList(s: string | null | undefined): string[] {
     .filter(Boolean)
 }
 
+// The day's menu items to print or enter weights for: today's fruits, the customization fruits and the salad.
+export function menuItems(menu: { fruits: string; swapFruits: string; salad: string | null } | null | undefined): string[] {
+  if (!menu) return []
+  const seen = new Set<string>()
+  return [...splitList(menu.fruits), ...splitList(menu.swapFruits), ...splitList(menu.salad)].filter((x) => {
+    const k = x.toLowerCase().replace(/\s+/g, ' ')
+    return seen.has(k) ? false : (seen.add(k), true)
+  })
+}
+
 // True when the text names the fruit as a word ("banana", "no bananas", "Banana (sugar)"; "apple" is not "pineapple").
 export function mentions(text: string, fruit: string) {
   const f = fruit.trim()

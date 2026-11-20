@@ -4,7 +4,8 @@ import { day, dayInput, fmtWeekday } from '@/lib/dates'
 import { appSettings } from '@/lib/settings'
 import { stockToday } from '@/lib/stock'
 import { Callout, Card, Chip, Empty, ErrorNote, PageHeader, Pills, Tabs, Tile, Tiles } from '@/components/ui'
-import { addStockAction, dayMarkAction, deleteStockAction } from '../actions'
+import { addStockAction, dayMarkAction, deleteStockAction, saveFruitWeightsAction } from '../actions'
+import { menuItems } from '@/lib/menu'
 import { DateField } from '@/components/DateField'
 import { SubmitButton } from '@/components/SubmitButton'
 
@@ -15,12 +16,15 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
   const tab = sp.tab === 'week' ? 'week' : 'today'
   const today = day(0)
   const st = await appSettings()
-  const [rows, entries, sheetBoxes, noStock] = await Promise.all([
+  const [rows, entries, sheetBoxes, noStock, menu, weights] = await Promise.all([
     stockToday(today, st.fruits, st.lowStockKg),
     db.stockEntry.findMany({ where: { date: { gte: tab === 'week' ? day(-6) : today } }, orderBy: [{ date: 'desc' }, { createdAt: 'desc' }] }),
     db.attendance.count({ where: { date: today, status: 'DELIVERED' } }),
     db.dayMark.findUnique({ where: { date_kind: { date: today, kind: 'NO_STOCK' } } }),
+    db.menu.findUnique({ where: { date: today } }),
+    db.fruitWeight.findMany({ where: { date: today } }),
   ])
+  const items = menuItems(menu)
   const enteredToday = entries.some((e) => e.date.getTime() === today.getTime())
   const cameIn = rows.reduce((a, r) => a + r.cameIn, 0)
   const used = rows.reduce((a, r) => a + r.used, 0)
@@ -102,6 +106,27 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
               <div><label className="label">Note</label><input name="note" className="input" placeholder="For example: from Gandhi Market" /></div>
               <SubmitButton>Save</SubmitButton>
             </form>
+          </Card>
+          <Card title="1 box weight and excess" sub="For each item of today's menu. Printed on the Day summary">
+            {items.length === 0 ? <Empty>Today&apos;s menu is not added yet.</Empty> : (
+              <form action={saveFruitWeightsAction} className="space-y-3">
+                <input type="hidden" name="back" value={back} />
+                <input type="hidden" name="count" value={items.length} />
+                <div className="grid grid-cols-[1fr_84px_84px] items-end gap-2 text-xs font-semibold text-muted"><span>Item</span><span>1 box (grams)</span><span>Excess (kg)</span></div>
+                {items.map((f, i) => {
+                  const w = weights.find((x) => x.fruit === f)
+                  return (
+                    <div key={f} className="grid grid-cols-[1fr_84px_84px] items-center gap-2">
+                      <input type="hidden" name={`fruit_${i}`} value={f} />
+                      <span className="text-[13px] font-semibold">{f}</span>
+                      <input name={`grams_${i}`} type="number" step="1" min="0" inputMode="numeric" className="input" defaultValue={w?.boxGrams ?? ''} aria-label={`${f} one box weight in grams`} />
+                      <input name={`excess_${i}`} type="number" step="0.1" min="0" inputMode="decimal" className="input" defaultValue={w?.excessKg ?? ''} aria-label={`${f} excess in kg`} />
+                    </div>
+                  )
+                })}
+                <SubmitButton>Save</SubmitButton>
+              </form>
+            )}
           </Card>
           <Callout tone="brand">Prices and bills are added by admin in Purchase + expenses. The kitchen enters only quantities.</Callout>
         </div>

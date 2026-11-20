@@ -97,6 +97,25 @@ export async function addStockAction(form: FormData) {
   done(back(form, '/kitchen/stock'))
 }
 
+// The weight of one box and the excess left over, for each item of the day's menu (printed on the Day summary).
+export async function saveFruitWeightsAction(form: FormData) {
+  const user = await requireUser(['KITCHEN'])
+  const on = date(form, 'date') ?? day(0)
+  const to = back(form, '/kitchen/stock')
+  if (!(await dayOpen(user, on))) locked(to, on)
+  const num = (v: string | null, max: number) => (v == null ? null : z.coerce.number().min(0).max(max).parse(v))
+  const n = z.coerce.number().int().min(0).max(60).parse(s(form, 'count') ?? 0)
+  for (let i = 0; i < n; i++) {
+    const fruit = s(form, `fruit_${i}`)
+    if (!fruit) continue
+    const boxGrams = num(s(form, `grams_${i}`), 5000)
+    const excessKg = num(s(form, `excess_${i}`), 10000)
+    if (boxGrams == null && excessKg == null) await db.fruitWeight.deleteMany({ where: { date: on, fruit } })
+    else await db.fruitWeight.upsert({ where: { date_fruit: { date: on, fruit } }, create: { date: on, fruit, boxGrams, excessKg, byId: user.id }, update: { boxGrams, excessKg, byId: user.id } })
+  }
+  done(to)
+}
+
 // "Nothing today" for stock (no fruit came in) or wastage (nothing wasted), so the day can be closed.
 export async function dayMarkAction(form: FormData) {
   const user = await requireUser(['KITCHEN'])
