@@ -144,13 +144,26 @@ export default async function SheetPrint({ searchParams }: { searchParams: Promi
   const tot = perRegion.reduce((a, r) => ({ customers: a.customers + r.customers, boxes: a.boxes + r.boxes, trials: a.trials + r.trials, total: a.total + r.total, drinks: a.drinks + r.drinks, takers: a.takers + r.takers, perWeekDay: a.perWeekDay + r.perWeekDay, leave: a.leave + r.leave }), { customers: 0, boxes: 0, trials: 0, total: 0, drinks: 0, takers: 0, perWeekDay: 0, leave: 0 })
   const saladBoxes = [...sheet.rows.filter((r) => !r.absent).map((r) => r.swap), ...sheet.trials.map((t) => t.swap)].filter((x) => x && x.saladAvoids.length > 0).length
   const swapsAll = swapTotals([...sheet.rows.filter((r) => !r.absent).map((r) => r.swap), ...sheet.trials.map((t) => t.swap)])
-  const Weights = ({ title, rows, empty }: { title: string; rows: [string, number][]; empty: string }) => (
-    <div className="rounded-xl border border-line p-3">
-      <div className="mb-1.5 flex items-baseline justify-between text-xs font-bold uppercase"><span>{title}</span><span className="font-display text-base">{rows.length ? kg(sum(rows)) : '____ kg'}</span></div>
-      {rows.length ? rows.map(([f, n]) => <div key={f} className="flex text-xs"><span className="flex-1">{f}</span><span className="tabular-nums">{kg(n)}</span></div>)
-        : <div className="space-y-2 pt-1 text-xs text-muted">{empty}{[0, 1, 2, 3].map((i) => <div key={i} className="h-4 border-b border-dashed border-ink/30" />)}</div>}
-    </div>
-  )
+  // The menu items of the day (fruits, customization fruits, salad) are printed in each box, so staff only write the kg.
+  const split = (s: string | null | undefined) => (s ?? '').split(/[,+&\n]| and /i).map((x) => x.trim()).filter(Boolean)
+  const menuNames = [...new Set([...split(sheet.menu?.fruits), ...split(sheet.menu?.swapFruits), ...split(sheet.menu?.salad)].map((x) => x))]
+  const key = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim()
+  const lines = (rows: [string, number][]) => {
+    const names = [...menuNames]
+    for (const [f] of rows) if (!names.some((n) => key(n) === key(f))) names.push(f)
+    return names.map((n) => ({ name: n, kg: rows.find(([f]) => key(f) === key(n))?.[1] ?? null }))
+  }
+  const Weights = ({ title, rows, unit = 'kg', blank = false }: { title: string; rows: [string, number][]; unit?: string; blank?: boolean }) => {
+    const items = lines(blank ? [] : rows)
+    return (
+      <div className="rounded-xl border border-line p-3">
+        <div className="mb-1.5 flex items-baseline justify-between text-xs font-bold uppercase"><span>{title}</span>{!blank && <span className="font-display text-base">{rows.length ? kg(sum(rows)) : '____ kg'}</span>}</div>
+        {items.length ? items.map((i) => (
+          <div key={i.name} className="flex items-end gap-2 py-[3px] text-xs"><span className="flex-1 font-semibold">{i.name}</span>{i.kg != null ? <span className="tabular-nums">{kg(i.kg)}</span> : <span className="w-16 border-b border-ink/50 text-right text-muted">{unit}</span>}</div>
+        )) : <div className="space-y-2 pt-1 text-xs text-muted">Write fruit and {unit}:{[0, 1, 2, 3].map((i) => <div key={i} className="h-4 border-b border-dashed border-ink/30" />)}</div>}
+      </div>
+    )
+  }
   return (
     <>
       {!sp.region && (
@@ -189,9 +202,14 @@ export default async function SheetPrint({ searchParams }: { searchParams: Promi
             {drinkDay && <div className="mt-1.5"><b>Butter milk (add-on drink):</b> {tot.drinks} bottle{tot.drinks === 1 ? '' : 's'} today</div>}
           </div>
           <div className="mt-4 grid grid-cols-3 gap-3">
-            <Weights title="Raw fruit came in" rows={raw} empty="Write fruit and kg:" />
-            <Weights title="Cut for boxes" rows={cut} empty="Write fruit and kg:" />
-            <Weights title="Wastage" rows={wasted} empty="Write fruit and kg:" />
+            <Weights title="Raw fruit came in" rows={raw} />
+            <Weights title="Cut for boxes" rows={cut} />
+            <Weights title="Wastage" rows={wasted} />
+          </div>
+          <div className="mt-3 grid grid-cols-3 gap-3">
+            <Weights title="1 box weight" rows={[]} unit="grams" blank />
+            <Weights title="Excess" rows={[]} unit="kg" blank />
+            <div />
           </div>
           <div className="flex-1" />
           <div className="grid grid-cols-3 gap-6 pt-6 pb-3 text-[10px] text-muted">
