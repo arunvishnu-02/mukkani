@@ -96,17 +96,6 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
           </section>
         </div>
         <div className="space-y-4">
-          <Card title="Add stock" sub="When fruit arrives, or what was cut for the boxes">
-            <form action={addStockAction} className="space-y-3.5">
-              <input type="hidden" name="back" value={back} />
-              <div><span className="label">Type</span><Pills name="kind" value="IN" options={[['IN', 'Came in'], ['USED', 'Used for boxes']]} /></div>
-              <div><label className="label">Fruit *</label><select name="fruit" className="input" required>{st.fruits.map((f) => <option key={f}>{f}</option>)}</select></div>
-              <div><label className="label">Quantity (kg) *</label><input name="qtyKg" type="number" step="0.1" min="0" required className="input" /></div>
-              <div><label className="label">Date</label><DateField name="date" defaultValue={dayInput(today)} /></div>
-              <div><label className="label">Note</label><input name="note" className="input" placeholder="For example: from Gandhi Market" /></div>
-              <SubmitButton>Save</SubmitButton>
-            </form>
-          </Card>
           <Card title="1 box weight and excess" sub="For each item of today's menu. Printed on the Day summary">
             {items.length === 0 ? <Empty>Today&apos;s menu is not added yet.</Empty> : (
               <form action={saveFruitWeightsAction} className="space-y-3">
@@ -127,6 +116,17 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
                 <SubmitButton>Save</SubmitButton>
               </form>
             )}
+          </Card>
+          <Card title="Add stock" sub="When fruit arrives, or what was cut for the boxes">
+            <form action={addStockAction} className="space-y-3.5">
+              <input type="hidden" name="back" value={back} />
+              <div><span className="label">Type</span><Pills name="kind" value="IN" options={[['IN', 'Came in'], ['USED', 'Used for boxes']]} /></div>
+              <div><label className="label">Fruit *</label><select name="fruit" className="input" required>{st.fruits.map((f) => <option key={f}>{f}</option>)}</select></div>
+              <div><label className="label">Quantity (kg) *</label><input name="qtyKg" type="number" step="0.1" min="0" required className="input" /></div>
+              <div><label className="label">Date</label><DateField name="date" defaultValue={dayInput(today)} /></div>
+              <div><label className="label">Note</label><input name="note" className="input" placeholder="For example: from Gandhi Market" /></div>
+              <SubmitButton>Save</SubmitButton>
+            </form>
           </Card>
           <Callout tone="brand">Prices and bills are added by admin in Purchase + expenses. The kitchen enters only quantities.</Callout>
         </div>
