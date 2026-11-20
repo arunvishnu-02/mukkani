@@ -20,6 +20,11 @@ const date = (f: FormData, k: string) => (isDay(s(f, k)) ? parseDay(s(f, k)!) : 
 const back = (f: FormData, fallback: string) => s(f, 'back') ?? fallback
 const locked = (to: string, d: Date): never => redirect(`${to}${to.includes('?') ? '&' : '?'}error=${encodeURIComponent(lockedText(d))}`)
 const kg = (v: string | null) => (v == null ? null : z.coerce.number().min(0).max(10000).parse(v))
+// A day's fruit is a few hundred kg at most. A bigger number is nearly always grams typed in a kg field (3205 for 3.2 kg).
+const TOO_BIG_KG = 500
+const tooBig = (to: string, fruit: string, n: number | null | undefined): void => {
+  if (n != null && n > TOO_BIG_KG) redirect(`${to}${to.includes('?') ? '&' : '?'}error=${encodeURIComponent(`${fruit}: ${n} kg is too big. Type kg, not grams (for example 3.2 for 3200 grams).`)}`)
+}
 
 function done(path: string): never {
   revalidatePath('/', 'layout')
@@ -90,6 +95,7 @@ export async function addStockAction(form: FormData) {
   const qty = kg(s(form, 'qtyKg'))
   if (!qty) redirect(`${back(form, '/kitchen/stock')}${back(form, '/kitchen/stock').includes('?') ? '&' : '?'}error=${encodeURIComponent('Enter the quantity in kg')}`)
   const on = date(form, 'date') ?? day(0)
+  tooBig(back(form, '/kitchen/stock'), fruit, qty)
   if (!(await dayOpen(user, on))) locked(back(form, '/kitchen/stock'), on)
   await db.stockEntry.create({
     data: { fruit, kind: s(form, 'kind') === 'USED' ? 'USED' : 'IN', qtyKg: qty!, date: on, note: s(form, 'note'), byId: user.id },
@@ -145,6 +151,8 @@ export async function saveWastageAction(form: FormData) {
   for (const fruit of form.getAll('fruit').map(String)) {
     const waste = kg(s(form, `waste_${fruit}`))
     const cut = kg(s(form, `cut_${fruit}`))
+    tooBig(back(form, '/kitchen/wastage'), fruit, waste)
+    tooBig(back(form, '/kitchen/wastage'), fruit, cut)
     if (waste == null && cut == null) {
       await db.wastage.deleteMany({ where: { date: d, fruit } })
       continue
