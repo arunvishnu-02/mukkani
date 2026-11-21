@@ -114,8 +114,11 @@ export async function saveFruitWeightsAction(form: FormData) {
   for (let i = 0; i < n; i++) {
     const fruit = s(form, `fruit_${i}`)
     if (!fruit) continue
-    const boxGrams = num(s(form, `grams_${i}`), 5000)
-    const excessKg = num(s(form, `excess_${i}`), 10000)
+    // mode = which of the two numbers this form saves; the other one stays as it was.
+    const mode = s(form, 'mode')
+    const old = mode ? await db.fruitWeight.findUnique({ where: { date_fruit: { date: on, fruit } } }) : null
+    const boxGrams = mode === 'excess' ? (old?.boxGrams ?? null) : num(s(form, `grams_${i}`), 5000)
+    const excessKg = mode === 'grams' ? (old?.excessKg ?? null) : num(s(form, `excess_${i}`), 10000)
     if (boxGrams == null && excessKg == null) await db.fruitWeight.deleteMany({ where: { date: on, fruit } })
     else await db.fruitWeight.upsert({ where: { date_fruit: { date: on, fruit } }, create: { date: on, fruit, boxGrams, excessKg, byId: user.id }, update: { boxGrams, excessKg, byId: user.id } })
   }

@@ -3,10 +3,10 @@ import { db } from '@/lib/db'
 import { day, dayInput, fmtWeekday } from '@/lib/dates'
 import { appSettings } from '@/lib/settings'
 import { stockToday } from '@/lib/stock'
-import { Callout, Chip, Empty, ErrorNote, PageHeader, Pills, Tabs, Tile, Tiles } from '@/components/ui'
+import { Callout, Chip, Empty, ErrorNote, PageHeader, Tabs, Tile, Tiles } from '@/components/ui'
 import { addStockAction, dayMarkAction, deleteStockAction, saveFruitWeightsAction } from '../actions'
 import { menuItems } from '@/lib/menu'
-import { Fold } from '@/components/Fold'
+import { TaskButtons, type Task } from '@/components/TaskButtons'
 import { DateField } from '@/components/DateField'
 import { SubmitButton } from '@/components/SubmitButton'
 
@@ -31,6 +31,45 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
   const used = rows.reduce((a, r) => a + r.used, 0)
   const back = `/kitchen/stock${tab === 'week' ? '?tab=week' : ''}`
   const r1 = (n: number) => Math.round(n * 10) / 10
+  const stockForm = (kind: 'IN' | 'USED') => (
+    <form action={addStockAction} className="space-y-3.5">
+      <input type="hidden" name="back" value={back} />
+      <input type="hidden" name="kind" value={kind} />
+      <div><label className="label">Fruit *</label><select name="fruit" className="input" required>{st.fruits.map((f) => <option key={f}>{f}</option>)}</select></div>
+      <div><label className="label">Quantity (kg) *</label><input name="qtyKg" type="number" step="0.1" min="0" required inputMode="decimal" className="input" /></div>
+      <div><label className="label">Date</label><DateField name="date" defaultValue={dayInput(today)} /></div>
+      <div><label className="label">Note</label><input name="note" className="input" placeholder="For example: from Gandhi Market" /></div>
+      <SubmitButton>Save</SubmitButton>
+    </form>
+  )
+  const weightForm = (mode: 'grams' | 'excess') => items.length === 0 ? <Empty>Today&apos;s menu is not added yet. Add it in Daily menu first.</Empty> : (
+    <form action={saveFruitWeightsAction} className="space-y-3">
+      <input type="hidden" name="back" value={back} />
+      <input type="hidden" name="count" value={items.length} />
+      <input type="hidden" name="mode" value={mode} />
+      {items.map((f, i) => {
+        const w = weights.find((x) => x.fruit === f)
+        return (
+          <div key={f} className="grid grid-cols-[1fr_120px] items-center gap-3">
+            <input type="hidden" name={`fruit_${i}`} value={f} />
+            <span className="text-[15px] font-semibold">{f}</span>
+            {mode === 'grams'
+              ? <input name={`grams_${i}`} type="number" step="1" min="0" inputMode="numeric" placeholder="grams" className="input" defaultValue={w?.boxGrams ?? ''} aria-label={`${f} one box weight in grams`} />
+              : <input name={`excess_${i}`} type="number" step="0.1" min="0" inputMode="decimal" placeholder="kg" className="input" defaultValue={w?.excessKg ?? ''} aria-label={`${f} excess in kg`} />}
+          </div>
+        )
+      })}
+      <SubmitButton>Save</SubmitButton>
+    </form>
+  )
+  const filled = (k: 'boxGrams' | 'excessKg') => weights.filter((w) => w[k] != null).length
+  const tasks: Task[] = [
+    { id: 'in', label: 'Fruit came in', hint: 'Add what arrived', badge: cameIn ? `${r1(cameIn)} kg today` : undefined, panel: stockForm('IN') },
+    { id: 'used', label: 'Cut for boxes', hint: 'Add what was cut', badge: used ? `${r1(used)} kg today` : undefined, panel: stockForm('USED') },
+    { id: 'grams', label: '1 box weight', hint: 'Grams for one box', badge: items.length ? `${filled('boxGrams')} of ${items.length}` : undefined, panel: weightForm('grams') },
+    { id: 'excess', label: 'Excess', hint: 'Extra fruit left (kg)', badge: items.length ? `${filled('excessKg')} of ${items.length}` : undefined, panel: weightForm('excess') },
+    { id: 'waste', label: 'Wastage', hint: 'Open the wastage page', href: '/kitchen/wastage' },
+  ]
   return (
     <>
       <PageHeader title="Fruit stock" crumb="Stock" sub="Record the fruit that comes in and see what is left at the end of each day.">
@@ -46,10 +85,11 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
       ) : (
         <form action={dayMarkAction} className="flex flex-wrap items-center gap-3 rounded-[10px] bg-tur-soft px-4 py-3 text-[13px] font-medium">
           <input type="hidden" name="kind" value="NO_STOCK" />
-          <span className="flex-1">Stock for today is not entered yet. Add what came in (right side), or if no fruit came in today, tap the button.</span>
+          <span className="flex-1">Stock for today is not entered yet. Tap Fruit came in, or if no fruit came in today, tap this button.</span>
           <button className="btn btn-sm">No stock came in today</button>
         </form>
       )}
+      <TaskButtons tasks={tasks} defaultId={sp.error ? 'in' : undefined} />
       <Tiles cols={4}>
         <Tile label="Fruits in stock" value={rows.filter((r) => r.left > 0).length} sub="items tracked" />
         <Tile label="Low stock" value={rows.filter((r) => r.low).length} sub={`under ${st.lowStockKg} kg · order before tomorrow`} tone="red" />
@@ -97,38 +137,6 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
           </section>
         </div>
         <div className="space-y-4">
-          <Fold title="1 box weight and excess" sub="Tap to open. Printed on the Day summary" badge={items.length ? `${weights.filter((w) => w.boxGrams != null || w.excessKg != null).length} of ${items.length} filled` : undefined}>
-            {items.length === 0 ? <Empty>Today&apos;s menu is not added yet.</Empty> : (
-              <form action={saveFruitWeightsAction} className="space-y-3">
-                <input type="hidden" name="back" value={back} />
-                <input type="hidden" name="count" value={items.length} />
-                <div className="grid grid-cols-[1fr_84px_84px] items-end gap-2 text-xs font-semibold text-muted"><span>Item</span><span>1 box (grams)</span><span>Excess (kg)</span></div>
-                {items.map((f, i) => {
-                  const w = weights.find((x) => x.fruit === f)
-                  return (
-                    <div key={f} className="grid grid-cols-[1fr_84px_84px] items-center gap-2">
-                      <input type="hidden" name={`fruit_${i}`} value={f} />
-                      <span className="text-[13px] font-semibold">{f}</span>
-                      <input name={`grams_${i}`} type="number" step="1" min="0" inputMode="numeric" className="input" defaultValue={w?.boxGrams ?? ''} aria-label={`${f} one box weight in grams`} />
-                      <input name={`excess_${i}`} type="number" step="0.1" min="0" inputMode="decimal" className="input" defaultValue={w?.excessKg ?? ''} aria-label={`${f} excess in kg`} />
-                    </div>
-                  )
-                })}
-                <SubmitButton>Save</SubmitButton>
-              </form>
-            )}
-          </Fold>
-          <Fold title="Add stock" sub="Tap to open. When fruit arrives, or what was cut for the boxes" defaultOpen={!!sp.error}>
-            <form action={addStockAction} className="space-y-3.5">
-              <input type="hidden" name="back" value={back} />
-              <div><span className="label">Type</span><Pills name="kind" value="IN" options={[['IN', 'Came in'], ['USED', 'Used for boxes']]} /></div>
-              <div><label className="label">Fruit *</label><select name="fruit" className="input" required>{st.fruits.map((f) => <option key={f}>{f}</option>)}</select></div>
-              <div><label className="label">Quantity (kg) *</label><input name="qtyKg" type="number" step="0.1" min="0" required className="input" /></div>
-              <div><label className="label">Date</label><DateField name="date" defaultValue={dayInput(today)} /></div>
-              <div><label className="label">Note</label><input name="note" className="input" placeholder="For example: from Gandhi Market" /></div>
-              <SubmitButton>Save</SubmitButton>
-            </form>
-          </Fold>
           <Callout tone="brand">Prices and bills are added by admin in Purchase + expenses. The kitchen enters only quantities.</Callout>
         </div>
       </div>
