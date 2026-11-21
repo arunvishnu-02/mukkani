@@ -3,9 +3,10 @@ import { db } from '@/lib/db'
 import { day, dayInput, fmtWeekday } from '@/lib/dates'
 import { appSettings } from '@/lib/settings'
 import { stockToday } from '@/lib/stock'
-import { Callout, Card, Chip, Empty, ErrorNote, PageHeader, Pills, Tabs, Tile, Tiles } from '@/components/ui'
+import { Callout, Chip, Empty, ErrorNote, PageHeader, Pills, Tabs, Tile, Tiles } from '@/components/ui'
 import { addStockAction, dayMarkAction, deleteStockAction, saveFruitWeightsAction } from '../actions'
 import { menuItems } from '@/lib/menu'
+import { Fold } from '@/components/Fold'
 import { DateField } from '@/components/DateField'
 import { SubmitButton } from '@/components/SubmitButton'
 
@@ -96,7 +97,7 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
           </section>
         </div>
         <div className="space-y-4">
-          <Card title="1 box weight and excess" sub="For each item of today's menu. Printed on the Day summary">
+          <Fold title="1 box weight and excess" sub="Tap to open. Printed on the Day summary" badge={items.length ? `${weights.filter((w) => w.boxGrams != null || w.excessKg != null).length} of ${items.length} filled` : undefined}>
             {items.length === 0 ? <Empty>Today&apos;s menu is not added yet.</Empty> : (
               <form action={saveFruitWeightsAction} className="space-y-3">
                 <input type="hidden" name="back" value={back} />
@@ -116,8 +117,8 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
                 <SubmitButton>Save</SubmitButton>
               </form>
             )}
-          </Card>
-          <Card title="Add stock" sub="When fruit arrives, or what was cut for the boxes">
+          </Fold>
+          <Fold title="Add stock" sub="Tap to open. When fruit arrives, or what was cut for the boxes" defaultOpen={!!sp.error}>
             <form action={addStockAction} className="space-y-3.5">
               <input type="hidden" name="back" value={back} />
               <div><span className="label">Type</span><Pills name="kind" value="IN" options={[['IN', 'Came in'], ['USED', 'Used for boxes']]} /></div>
@@ -127,7 +128,7 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
               <div><label className="label">Note</label><input name="note" className="input" placeholder="For example: from Gandhi Market" /></div>
               <SubmitButton>Save</SubmitButton>
             </form>
-          </Card>
+          </Fold>
           <Callout tone="brand">Prices and bills are added by admin in Purchase + expenses. The kitchen enters only quantities.</Callout>
         </div>
       </div>
