@@ -40,15 +40,32 @@ export async function reverseGeocode(lat: number, lng: number): Promise<string |
   }
 }
 
+const NUM = '(-?\\d{1,2}(?:\\.\\d+)?)\\s*,\\s*(-?\\d{1,3}(?:\\.\\d+)?)'
 const PATTERNS = [
   /@(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/, // .../@10.86,78.69,17z
   /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/, // place data
-  /[?&](?:q|ll|query|destination|center)=(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/,
+  new RegExp(`[?&](?:q|ll|query|destination|center|daddr|saddr)=${NUM}`), // ?q=10.86,78.69
   /^\s*(-?\d{1,2}\.\d+)\s*[, ]\s*(-?\d{1,3}\.\d+)\s*$/, // "10.86, 78.69"
+  /(-?\d{1,2}\.\d{4,})\s*,\s*(-?\d{1,3}\.\d{4,})/, // "10.8620, 78.6930" inside other text
 ]
 
+// A link can be wrapped in other links (Google's consent page, share pages), so it is decoded up to 3 times.
+const decode = (s: string) => {
+  let t = s
+  for (let i = 0; i < 3; i++) {
+    try {
+      const d = decodeURIComponent(t)
+      if (d === t) break
+      t = d
+    } catch {
+      break
+    }
+  }
+  return t
+}
+
 function findPoint(text: string) {
-  const t = decodeURIComponent(text)
+  const t = decode(text)
   for (const p of PATTERNS) {
     const m = t.match(p)
     if (m) {
@@ -60,21 +77,29 @@ function findPoint(text: string) {
   return null
 }
 
-// A pasted Google Maps link (long or maps.app.goo.gl short link) or "lat, lng" -> a point.
+const MAPS_HOST = /^https?:\/\/(?:(?:maps\.app\.goo\.gl|app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs|share\.google)\b|(?:www\.|maps\.)?google\.[a-z.]+\/(?:maps|search|\?)|maps\.google\.[a-z.]+)/i
+
+// A pasted Google Maps link (long, maps.google.com or maps.app.goo.gl short link) or "lat, lng" -> a point.
 export async function pointFromText(text: string): Promise<{ lat: number; lng: number } | null> {
   const direct = findPoint(text)
   if (direct) return direct
-  const url = text.match(/https?:\/\/\S+/)?.[0]
-  if (!url || !/^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps)/.test(url)) return null
-  // Short links: follow the redirects and read the point from the final address.
+  const url = text.match(/https?:\/\/[^\s<>"']+/)?.[0]
+  if (!url || !MAPS_HOST.test(url)) return null
+  // Short links: follow the redirects and read the point from the address, or from the page Google sends back.
   try {
     let at = url
-    for (let i = 0; i < 4; i++) {
-      const res = await fetch(at, { redirect: 'manual', signal: AbortSignal.timeout(5000) })
+    for (let i = 0; i < 6; i++) {
+      const res = await fetch(at, {
+        redirect: 'manual',
+        signal: AbortSignal.timeout(8000),
+        headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36', 'Accept-Language': 'en' },
+      })
       const next = res.headers.get('location')
       if (!next) {
-        if (res.ok) return findPoint(await res.text())
-        return null
+        if (!res.ok) return null
+        const body = (await res.text()).slice(0, 400_000)
+        // The page holds the point in its address (canonical/og:url) or in a static-map picture ("center=lat%2Clng").
+        return findPoint(body.match(/<link[^>]+rel="canonical"[^>]+href="([^"]+)"/)?.[1] ?? '') ?? findPoint(body.match(/content="([^"]*(?:center|markers)=[^"]+)"/)?.[1] ?? '') ?? findPoint(body.match(/https:\/\/www\.google\.[a-z.]+\/maps\/[^"'\s\\]*@-?\d+\.\d+,-?\d+\.\d+[^"'\s\\]*/)?.[0] ?? '') ?? findPoint(body.match(/!3d-?\d+\.\d+!4d-?\d+\.\d+/)?.[0] ?? '')
       }
       at = new URL(next, at).toString()
       const p = findPoint(at)
