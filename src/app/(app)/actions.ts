@@ -90,7 +90,7 @@ async function locationFromLink(form: FormData, back: string) {
   const link = s(form, 'mapLink')
   if (!link) return {}
   const point = await pointFromText(link)
-  if (!point) redirect(withError(back, new FlowError('Could not read that link. Open it in your browser and paste the long address, or use Customer > Set location by hand and tap the spot on the map.')))
+  if (!point) redirect(withError(back, new FlowError('Could not read that location link. In Google Maps tap Share, Copy link, and paste it here.')))
   const regionId = s(form, 'regionId') ?? (await nearestRegionId(point.lat, point.lng))
   return { lat: point.lat, lng: point.lng, accuracyM: null, locationStatus: 'PIN_SAVED' as const, locationUpdatedAt: new Date(), ...(regionId ? { regionId } : {}) }
 }
@@ -490,7 +490,7 @@ export async function setLocationAction(form: FormData) {
     lat && lng
       ? { lat: z.coerce.number().min(-90).max(90).parse(lat), lng: z.coerce.number().min(-180).max(180).parse(lng) }
       : await pointFromText(s(form, 'where') ?? '')
-  if (!point) redirect(withError(self, new FlowError('Could not read that link. Open it in your browser and paste the long address, type it like 10.8620, 78.6930, or tap the spot on the map below.')))
+  if (!point) redirect(withError(self, new FlowError('Could not read a location. Paste a Google Maps link, or type it like 10.8620, 78.6930.')))
   const regionId = await nearestRegionId(point.lat, point.lng)
   const lead = await db.lead.findUniqueOrThrow({ where: { id } })
   await db.lead.update({
