@@ -83,6 +83,7 @@ export function DeliveryApp(props: {
     return () => clearInterval(t)
   }, [])
 
+  const [showMissed, setShowMissed] = useState(false)
   const todo = useMemo(() => stops.filter((s) => !s.status), [stops])
   const done = useMemo(() => stops.filter((s) => s.status).sort((a, b) => (b.doneAt ?? '').localeCompare(a.doneAt ?? '')), [stops])
 
@@ -209,8 +210,20 @@ export function DeliveryApp(props: {
         <div className="grid grid-cols-3 gap-2">
           <Stat label="Left" value={todo.length} tone="text-brand" />
           <Stat label="Delivered" value={delivered} tone="text-leaf" />
-          <Stat label="Missed" value={missed} tone={missed ? 'text-red' : 'text-muted'} />
+          <button type="button" onClick={() => setShowMissed((v) => !v)} disabled={!missed} className="text-left" aria-expanded={showMissed}>
+            <Stat label={missed ? (showMissed ? 'Missed ▲' : 'Missed ▼ tap') : 'Missed'} value={missed} tone={missed ? 'text-red' : 'text-muted'} />
+          </button>
         </div>
+        {showMissed && missed > 0 && (
+          <ul className="mt-2 space-y-2">
+            {done.filter((s) => s.status !== 'DELIVERED').map((s) => (
+              <li key={s.leadId} className="rounded-xl border border-red bg-red-soft px-3 py-2">
+                <div className="font-semibold">{s.name}</div>
+                <div className="text-[13px] text-muted">{s.remarks ?? 'Not delivered'}{s.doneAt && ` · ${isoClock(s.doneAt)}`}</div>
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-s2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
           <div className="h-full rounded-full bg-leaf transition-[width] duration-500" style={{ width: `${pct}%` }} />
         </div>
