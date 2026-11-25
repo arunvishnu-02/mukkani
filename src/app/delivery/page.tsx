@@ -1,7 +1,8 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { requireUser } from '@/lib/auth'
-import { day, longToday } from '@/lib/dates'
+import { day, fmtWeekday, longToday } from '@/lib/dates'
+import { mapsUrl } from '@/lib/geo'
 import { deliveryRegions, ensureRound, mapsKeys, todayStops } from '@/lib/delivery'
 import { logout } from '@/app/login/actions'
 import { DeliveryApp } from './DeliveryApp'
@@ -17,9 +18,10 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
   // Admin looks at one region at a time; a delivery person sees all of their own regions together.
   const region = isAdmin ? (regions.find((r) => r.id === sp.region) ?? regions[0]) : null
   const ids = region ? [region.id] : regions.map((r) => r.id)
-  const { stops, leave } = await todayStops(ids)
+  const tomorrow = sp.d === 'tomorrow'
+  const { stops, leave } = await todayStops(ids, tomorrow ? day(1) : day(0))
   // The first open of the day is the start time.
-  const round = isAdmin ? null : await ensureRound(user.id, stops.length)
+  const round = isAdmin || tomorrow ? null : await ensureRound(user.id, stops.length)
   const centre = regions.find((r) => ids.includes(r.id) && r.lat != null && r.lng != null)
   const first = user.name.split(' ')[0]
   return (
@@ -49,12 +51,37 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
           ))}
         </nav>
       )}
-      {regions.length === 0 ? (
+      <nav className="flex gap-2 px-4 pt-3" aria-label="Day">
+        <Link href={sp.region ? `/delivery?region=${sp.region}` : '/delivery'} className={`min-h-10 rounded-full px-4 py-2 text-[13px] font-semibold ${!tomorrow ? 'bg-brand text-white' : 'border border-line bg-surface'}`}>Today</Link>
+        <Link href={sp.region ? `/delivery?d=tomorrow&region=${sp.region}` : '/delivery?d=tomorrow'} className={`min-h-10 rounded-full px-4 py-2 text-[13px] font-semibold ${tomorrow ? 'bg-brand text-white' : 'border border-line bg-surface'}`}>Tomorrow</Link>
+      </nav>
+      {tomorrow && regions.length > 0 ? (
+        <section className="mx-4 mt-4 mb-8">
+          <h2 className="mb-2 text-[13px] font-bold tracking-wide text-muted uppercase">{fmtWeekday(day(1))} · {stops.length} to deliver (view only)</h2>
+          {stops.length === 0 ? (
+            <div className="rounded-2xl border border-line bg-surface p-6 text-center text-sm text-muted">Nothing to deliver tomorrow in your region (Sunday, holiday, or no customers).</div>
+          ) : (
+            <ol className="space-y-2">
+              {[...stops].sort((a, b) => a.slotIdx - b.slotIdx || (a.dueMin ?? 9999) - (b.dueMin ?? 9999)).map((s, i) => (
+                <li key={s.leadId} className="flex items-start gap-3 rounded-2xl border border-line bg-surface p-3">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-s2 text-sm font-bold">{i + 1}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{s.name}{s.trial ? ' · trial' : ''}</span>
+                    <span className="block text-[13px] text-muted">{[s.timeLabel ?? s.slot, s.address].filter(Boolean).join(' · ') || 'No address'}</span>
+                    {s.lat == null ? <span className="text-[13px] text-red">No pin yet</span> : <a className="text-[13px] font-semibold text-sky" target="_blank" rel="noreferrer" href={mapsUrl(s.lat, s.lng!)}>Open map</a>}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+          {leave.length > 0 && <p className="mt-3 text-[13px] text-muted">On leave tomorrow: {leave.map((l) => l.name).join(', ')}</p>}
+        </section>
+      ) : regions.length === 0 ? (
         <div className="m-4 rounded-xl border border-line bg-surface p-6 text-center">
           <h1 className="font-display text-xl font-semibold">No region yet</h1>
           <p className="mt-2 text-sm text-muted">Ask the admin to assign you a region in Team + regions. Your drops will show here.</p>
         </div>
-      ) : (
+      ) : tomorrow ? null : (
         <DeliveryApp
           key={region?.id ?? 'mine'}
           stops={stops}
