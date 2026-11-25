@@ -42,8 +42,9 @@ export async function reverseGeocode(lat: number, lng: number): Promise<string |
 
 const NUM = '(-?\\d{1,2}(?:\\.\\d+)?)\\s*,\\s*(-?\\d{1,3}(?:\\.\\d+)?)'
 const PATTERNS = [
-  /@(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/, // .../@10.86,78.69,17z
   /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/, // place data
+  /\/(?:dir|place)\/\/?(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/, // /dir/10.85,78.69 or /dir//10.85,78.69: the pin itself
+  /@(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/, // map view centre (last choice):  .../@10.86,78.69,17z
   new RegExp(`[?&](?:q|ll|query|destination|center|daddr|saddr)=${NUM}`), // ?q=10.86,78.69
   /^\s*(-?\d{1,2}\.\d+)\s*[, ]\s*(-?\d{1,3}\.\d+)\s*$/, // "10.86, 78.69"
   /(-?\d{1,2}\.\d{4,})\s*,\s*(-?\d{1,3}\.\d{4,})/, // "10.8620, 78.6930" inside other text
