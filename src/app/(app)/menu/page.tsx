@@ -87,7 +87,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
                 <form action={saveMenuAction} className="space-y-4">
                   <input type="hidden" name="date" value={dayInput(date)} />
                   <input type="hidden" name="back" value={self} />
-                  <div><span className="label">1. Today's fruit *</span><Checks name="fruits" options={st.fruits} values={splitList(menu?.fruits)} /></div>
+                  <div><span className="label">1. Today&apos;s fruit *</span><Checks name="fruits" options={st.fruits} values={splitList(menu?.fruits)} /></div>
                   <div><label className="label">2. Salad</label><input name="salad" className="input" defaultValue={menu?.salad ?? ''} placeholder="For example: sprouts salad with cucumber and carrot" /></div>
                   <div>
                     <span className="label">3. Customization fruit (optional)</span>

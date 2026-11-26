@@ -82,7 +82,7 @@ export default async function WastagePage({ searchParams }: { searchParams: Prom
           <div className="flex items-center gap-3 px-5 py-4">
             <div className="flex-1">
               <h2 className="font-display text-lg font-semibold">Wastage · {fmtWeekday(date)}</h2>
-              <p className="text-[13px] text-muted">Only the fruits of the day's menu are listed. Weigh the waste after cutting and pick a reason. Leave a fruit blank if it was not cut.</p>
+              <p className="text-[13px] text-muted">Only the fruits of the day&apos;s menu are listed. Weigh the waste after cutting and pick a reason. Leave a fruit blank if it was not cut.</p>
             </div>
             <button className="btn">Save wastage</button>
           </div>

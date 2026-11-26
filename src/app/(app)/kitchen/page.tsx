@@ -31,9 +31,9 @@ export default async function KitchenDashboard() {
     <>
       <PageHeader title="Today's kitchen" sub={`${longToday()} · boxes to prepare`}>
         <a href="/print/sheet" target="_blank" rel="noreferrer" className="btn-secondary">Print attendance sheet</a>
-        <Link href="/kitchen/boxes" className="btn">Today's boxes</Link>
+        <Link href="/kitchen/boxes" className="btn">Today&apos;s boxes</Link>
       </PageHeader>
-      {lateData.length > 0 && <div className="rounded-[10px] bg-red-soft px-4 py-3 text-[13px] font-semibold text-red">Late: {lateData.map((i) => i.label).join(', ')} should be entered by {KITCHEN_BY}. Sales is waiting to add tomorrow's menu. Admin has been told.</div>}
+      {lateData.length > 0 && <div className="rounded-[10px] bg-red-soft px-4 py-3 text-[13px] font-semibold text-red">Late: {lateData.map((i) => i.label).join(', ')} should be entered by {KITCHEN_BY}. Sales is waiting to add tomorrow&apos;s menu. Admin has been told.</div>}
       {close.applies && <DayClose work={close.work} sheetDate={nextSheet} items={close.items} />}
       {late.length > 0 && (
         <section className="rounded-[10px] border border-tur bg-tur-soft px-4 py-3">

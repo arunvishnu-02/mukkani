@@ -115,7 +115,7 @@ export default async function AdminStaffPage({ searchParams }: { searchParams: P
             <input type="hidden" name="back" value={self} />
             <div><label className="label" htmlFor="staff-name">Name *</label><input id="staff-name" name="name" required className="input" defaultValue={edit?.name} placeholder="Name" /></div>
             <div className="grid grid-cols-2 gap-2.5">
-              <div><label className="label" htmlFor="staff-kind">Work</label><select id="staff-kind" name="kind" className="input" defaultValue={edit?.kind ?? 'KITCHEN'}><option value="KITCHEN">Kitchen staff</option><option value="DELIVERY">Delivery person</option><option value="OFFICE">Office staff (admin's team)</option></select></div>
+              <div><label className="label" htmlFor="staff-kind">Work</label><select id="staff-kind" name="kind" className="input" defaultValue={edit?.kind ?? 'KITCHEN'}><option value="KITCHEN">Kitchen staff</option><option value="DELIVERY">Delivery person</option><option value="OFFICE">Office staff (admin&apos;s team)</option></select></div>
               <div><label className="label" htmlFor="staff-phone">Phone *</label><input id="staff-phone" name="phone" required inputMode="tel" className="input" defaultValue={edit?.phone ?? ''} /></div>
             </div>
             <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" name="shift2" defaultChecked={edit?.shift2} className="size-4 accent-brand" /> Works the second shift too (11 AM to 2 PM). Kitchen staff only.</label>
