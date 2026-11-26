@@ -6,11 +6,15 @@ set -euo pipefail
 
 read -r -p "Telegram bot token (from BotFather): " TOKEN
 read -r -p "Your Telegram chat id (a number): " CHAT
+TOKEN=$(printf %s "$TOKEN" | tr -d '[:space:]')
+CHAT=$(printf %s "$CHAT" | tr -d '[:space:]')
+case "$TOKEN" in [0-9]*:*) ;; *) echo "That token does not look right. It looks like 123456789:ABC... with no spaces."; exit 1;; esac
+case "$CHAT" in -*[0-9]|[0-9]*) ;; *) echo "The chat id must be a number."; exit 1;; esac
 [ -n "$TOKEN" ] && [ -n "$CHAT" ] || { echo "Both are needed"; exit 1; }
 
 umask 077
 [ -s /opt/mukkani/backup.pass ] || head -c 24 /dev/urandom | base64 | tr -d '/+=\n' > /opt/mukkani/backup.pass
-printf 'TG_TOKEN=%s\nTG_CHAT=%s\n' "$TOKEN" "$CHAT" > /opt/mukkani/telegram.env
+printf "TG_TOKEN='%s'\nTG_CHAT='%s'\n" "$TOKEN" "$CHAT" > /opt/mukkani/telegram.env
 chmod 600 /opt/mukkani/telegram.env /opt/mukkani/backup.pass
 
 cat > /opt/mukkani/send-backup.sh <<'S'
