@@ -163,6 +163,7 @@ export async function saveMoneyEntry(form: FormData) {
     quantity: s(form, 'quantity'),
     amount: Math.round(amount),
     paidTo: s(form, 'paidTo'),
+    account: s(form, 'account'),
   }
   if (id) {
     await db.moneyEntry.update({ where: { id }, data: { ...data, billIds } })
@@ -181,4 +182,34 @@ export async function deleteMoneyEntries(form: FormData) {
   const bills = rows.flatMap((r) => r.billIds)
   if (bills.length) await db.upload.deleteMany({ where: { id: { in: bills } } })
   done(back(form, '/admin/money'))
+}
+
+// Income (admin only, typed by hand): money that came into one of the income accounts.
+export async function saveIncomeEntry(form: FormData) {
+  const user = await requireUser(['ADMIN'])
+  const id = s(form, 'id')
+  const self = s(form, 'self') ?? '/admin/income?add=1'
+  const item = s(form, 'item')
+  const amount = Number(s(form, 'amount'))
+  const account = s(form, 'account')
+  if (!item) fail(self, 'Enter what the money is for')
+  if (!account) fail(self, 'Pick the account')
+  if (!(amount > 0)) fail(self, 'Enter the amount')
+  const data = {
+    date: s(form, 'date') ? parseDay(s(form, 'date')!) : day(0),
+    account: account!,
+    item: item!,
+    amount: Math.round(amount),
+    receivedFrom: s(form, 'receivedFrom'),
+  }
+  if (id) await db.incomeEntry.update({ where: { id }, data })
+  else await db.incomeEntry.create({ data: { ...data, byId: user.id } })
+  done(back(form, '/admin/income'))
+}
+
+export async function deleteIncomeEntries(form: FormData) {
+  await requireUser(['ADMIN'])
+  const ids = form.getAll('ids').map(String).filter(Boolean)
+  await db.incomeEntry.deleteMany({ where: { id: { in: ids } } })
+  done(back(form, '/admin/income'))
 }

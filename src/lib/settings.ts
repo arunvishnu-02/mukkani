@@ -10,6 +10,8 @@ export const DEFAULTS = {
   slots: '6:30 to 7:00\n7:00 to 7:30\n7:30 to 8:00',
   fruits: 'Papaya\nWatermelon\nBanana\nPomegranate\nGuava\nApple\nMango\nGrapes\nPineapple\nMuskmelon\nOrange\nSapota',
   lowStockKg: '3',
+  incomeAccounts: 'Income account 1\nIncome account 2',
+  expenseAccounts: 'Expense account 1\nExpense account 2',
   altBoxTotal: '15',
   reviewLink: 'https://share.google/TvL4e1RGLlg3p1xAK',
   paymentQrId: '',
@@ -53,6 +55,8 @@ export async function appSettings() {
     slots: lines(s.slots),
     fruits: lines(s.fruits),
     lowStockKg: Number(s.lowStockKg) || 3,
+    incomeAccounts: lines(s.incomeAccounts),
+    expenseAccounts: lines(s.expenseAccounts),
     altBoxTotal: Math.max(1, Math.round(Number(s.altBoxTotal)) || 15),
   }
 }

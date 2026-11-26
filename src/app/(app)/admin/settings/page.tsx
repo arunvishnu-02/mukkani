@@ -51,6 +51,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <Area s={s} k="fruits" label="Fruits" rows={5} hint="One per line. Used for the menu, stock and wastage." />
             </div>
           </Card>
+          <Card title="Money accounts" sub="Income comes into 2 accounts. Expenses are paid from the other 2. Type your own names.">
+            <div className="space-y-3">
+              <Area s={s} k="incomeAccounts" label="Income accounts" rows={3} hint="One per line. Used on the Income page." />
+              <Area s={s} k="expenseAccounts" label="Expense accounts" rows={3} hint="One per line. Used on Purchase + expenses." />
+            </div>
+          </Card>
           <Card title="Payment QR" sub="Sent to the customer on the renewal call">
             <div className="flex items-start gap-4">
               {s.paymentQrId ? (

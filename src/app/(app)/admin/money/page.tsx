@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { addDays, day, dayInput, fmtWeekday } from '@/lib/dates'
 import { MONEY_CATEGORIES, rupees } from '@/lib/labels'
 import { period } from '@/lib/report'
+import { appSettings } from '@/lib/settings'
 import { Chip, Drawer, Empty, ErrorNote, PageHeader, Pills, Tabs, Tile, Tiles } from '@/components/ui'
 import { BulkBar, RowCheck, SelectAll } from '@/components/Bulk'
 import { BillPhotos } from '@/components/BillPhotos'
@@ -16,6 +17,7 @@ const MAX_BILLS = 6
 export default async function Money({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requireUser(['ADMIN'])
   const sp = await searchParams
+  const accounts = (await appSettings()).expenseAccounts
   const p = period(sp.period === 'week' ? 'week' : 'month')
   const type = sp.type === 'PURCHASE' || sp.type === 'EXPENSE' ? sp.type : null
   const entries = await db.moneyEntry.findMany({
@@ -62,7 +64,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<Re
         </div>
         {entries.length === 0 ? <Empty>No entries yet. Tap Add entry to record a purchase or a bill.</Empty> : (
           <table className="w-full">
-            <thead><tr><th className="th w-10"><SelectAll formId="bulk-money" /></th><th className="th">Date</th><th className="th">Item</th><th className="th">Type</th><th className="th">Category</th><th className="th">Qty</th><th className="th">Paid to</th><th className="th text-right">Amount</th><th className="th">Bill</th><th className="th"></th></tr></thead>
+            <thead><tr><th className="th w-10"><SelectAll formId="bulk-money" /></th><th className="th">Date</th><th className="th">Item</th><th className="th">Type</th><th className="th">Category</th><th className="th">Qty</th><th className="th">Paid to</th><th className="th">Account</th><th className="th text-right">Amount</th><th className="th">Bill</th><th className="th"></th></tr></thead>
             <tbody>
               {entries.map((e) => (
                 <tr key={e.id}>
@@ -72,7 +74,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<Re
                   <td className="td">{e.type === 'PURCHASE' ? <Chip label="Purchase" tone="sky" /> : <Chip label="Expense" tone="warn" />}</td>
                   <td className="td">{e.category}</td>
                   <td className="td">{e.quantity ?? '—'}</td>
-                  <td className="td">{e.paidTo ?? '—'}</td>
+                  <td className="td">{e.paidTo ?? '—'}</td><td className="td">{e.account ?? '—'}</td>
                   <td className="td text-right font-semibold">{rupees(e.amount)}</td>
                   <td className="td">{e.billIds.length === 0 ? <span className="text-muted">—</span> : <span className="flex gap-2">{e.billIds.map((b, i) => <a key={b} href={`/api/files/${b}`} target="_blank" rel="noreferrer" className="font-semibold text-brand">{e.billIds.length === 1 ? 'View' : i + 1}</a>)}</span>}</td>
                   <td className="td"><Link href={qs({ edit: e.id })} className="btn-secondary btn-sm">Edit</Link></td>
@@ -101,6 +103,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<Re
               <div><label className="label">Amount (Rs) *</label><input name="amount" type="number" min="1" step="1" required className="input" defaultValue={edit?.amount} /></div>
             </div>
             <div><label className="label">Paid to *</label><input name="paidTo" required className="input" defaultValue={edit?.paidTo ?? ''} placeholder="Shop or person" /></div>
+            <div><label className="label">Paid from account</label><select name="account" className="input" defaultValue={edit?.account ?? ''}><option value="">Not set</option>{[...new Set([...accounts, ...(edit?.account ? [edit.account] : [])])].map((a) => <option key={a}>{a}</option>)}</select></div>
             <BillPhotos saved={bills} max={MAX_BILLS} />
             <div className="flex gap-2.5 pt-1"><Link href={back} className="btn-secondary flex-1">Cancel</Link><button className="btn flex-1">Save</button></div>
           </form>

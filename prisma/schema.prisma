@@ -361,9 +361,25 @@ model MoneyEntry {
   quantity  String?
   amount    Int
   paidTo    String?
+  // Which of the expense accounts it was paid from (names are set in Settings).
+  account   String?
   billIds   String[] @default([]) @db.Uuid
   byId      String? @db.Uuid
   createdAt DateTime  @default(now())
+
+  @@index([date])
+}
+
+// Money that came in, added by hand by admin. Kept apart from purchases and expenses.
+model IncomeEntry {
+  id        String   @id @default(uuid()) @db.Uuid
+  date      DateTime @db.Date
+  account   String
+  item      String
+  amount    Int
+  receivedFrom String?
+  byId      String?  @db.Uuid
+  createdAt DateTime @default(now())
 
   @@index([date])
 }

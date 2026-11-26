@@ -53,6 +53,7 @@ const NAV: Record<string, NavItem[]> = {
     { href: '/admin/reports', label: 'Reports', icon: 'chart', group: 'Business' },
     { ...ALL_REPORTS, group: 'Business' },
     { href: '/admin/money', label: 'Purchase + expenses', icon: 'money', group: 'Business' },
+    { href: '/admin/income', label: 'Income', icon: 'wallet', group: 'Business' },
     { href: '/admin/dues', label: 'Dues', icon: 'wallet', group: 'Business' },
     { href: '/admin/requests', label: 'Past-day requests', icon: 'bell', group: 'Business' },
     { href: '/admin/notices', label: 'Team notices', icon: 'alert', group: 'Business' },
