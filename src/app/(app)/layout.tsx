@@ -20,6 +20,7 @@ const SALES: NavItem[] = [
   { href: '/attendance', label: 'Delivery attendance', icon: 'attendance' },
   { href: '/reminders', label: 'Reminders', icon: 'bell' },
   { href: '/renewals', label: 'Renewals', icon: 'calendar' },
+  { href: '/completed', label: 'Completed 26 days', icon: 'customers' },
   { href: '/issues', label: 'Daily issues', icon: 'alert' },
   { href: '/reports', label: 'Monthly reports', icon: 'report' },
 ]

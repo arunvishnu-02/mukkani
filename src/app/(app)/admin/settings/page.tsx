@@ -72,6 +72,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               </div>
             </div>
           </Card>
+        </div>
+        <div className="space-y-4">
           <Card title="Report and business details" sub="Printed on the monthly report">
             <div className="space-y-3">
               <div className="grid gap-3 sm:grid-cols-2">
@@ -83,8 +85,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <Area s={s} k="letter" label="Letter on the back of the report" rows={9} hint="{name} is replaced with the customer name" />
             </div>
           </Card>
-        </div>
-        <div className="space-y-4">
           <Card title="WhatsApp message texts" sub={TAGS}>
             <div className="space-y-3">
               <Area s={s} k="msgReminder" label="End-date reminder (3 days before)" />
