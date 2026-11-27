@@ -341,12 +341,32 @@ export async function submitLeadInvite(token: string, a: InviteAnswers) {
   }
   // Nothing the customer left empty wipes what staff already entered on an existing lead.
   const filled = Object.fromEntries(Object.entries(details).filter(([, v]) => v != null))
+  // The public form never replaces what is already saved for a customer: it only fills empty fields.
+  // Anything different is written down for staff to check and change by hand.
+  const old = same ? await db.lead.findUniqueOrThrow({ where: { id: same.id } }) : null
+  const was = (old ?? {}) as Record<string, unknown>
+  const empty = (v: unknown) => v == null || v === ''
+  const pinKeys = ['lat', 'lng', 'accuracyM', 'locationStatus', 'locationUpdatedAt']
+  const blanks = Object.fromEntries(Object.entries(filled).filter(([k]) => (pinKeys.includes(k) ? old?.lat == null : empty(was[k]))))
+  const show = (v: unknown) => (v instanceof Date ? v.toISOString().slice(0, 10) : String(v))
+  const different = old
+    ? [
+        ...(['name', 'altPhone', 'address', 'dob', 'slot', 'avoidFoods', 'avoidSalad', 'healthNotes'] as const)
+          .filter((k) => !empty(filled[k]) && !empty(was[k]) && show(filled[k]) !== show(was[k]))
+          .map((k) => `${k}: ${show(filled[k])}`),
+        ...(hasPin && old.lat != null && old.lng != null && (Math.abs(old.lat - a.lat!) > 0.001 || Math.abs(old.lng - a.lng!) > 0.001) ? [`map pin: ${a.lat}, ${a.lng}`] : []),
+      ]
+    : []
   const lead = same
-    ? await db.lead.update({ where: { id: same.id }, data: filled })
+    ? await db.lead.update({ where: { id: same.id }, data: blanks })
     : await db.lead.create({
         data: { ...details, phone: a.phone, source: (invite.source in SOURCE ? invite.source : 'OTHER') as never, ownerId: maker?.role === 'KITCHEN' ? null : (maker?.id ?? null), nextFollowUpAt: day(0) },
       })
   await db.leadInvite.update({ where: { id: invite.id }, data: { filledAt: new Date(), leadId: lead.id } })
+  if (different.length) {
+    await log(lead.id, 'lead', 'Customer form sent different details (saved details kept)', different.join(' · '), invite.createdById)
+    await db.adminNotice.create({ data: { text: `Check details: ${lead.name} sent different details in the customer form`, detail: different.join('\n'), byName: 'System', byRole: 'SYSTEM' } })
+  }
   await log(lead.id, 'lead', same ? 'Details filled in by the customer' : 'Lead added by the customer from the form link', hasPin ? 'Home location shared' : 'No location shared', invite.createdById)
   return { ok: true as const }
 }

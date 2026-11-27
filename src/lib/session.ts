@@ -30,12 +30,12 @@ export async function createSession(s: Session) {
   })
 }
 
-export async function readSession(): Promise<Session | null> {
+export async function readSession(): Promise<(Session & { iat: number }) | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value
   if (!token) return null
   try {
     const { payload } = await jwtVerify(token, key())
-    return { uid: String(payload.uid), role: payload.role as Role, name: String(payload.name) }
+    return { uid: String(payload.uid), role: payload.role as Role, name: String(payload.name), iat: payload.iat ?? 0 }
   } catch {
     return null
   }

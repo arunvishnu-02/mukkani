@@ -84,6 +84,8 @@ model User {
   name         String
   username     String   @unique
   passwordHash String
+  // Logins made before this moment stop working.
+  passwordChangedAt DateTime?
   role         Role
   phone        String?
   active       Boolean  @default(true)

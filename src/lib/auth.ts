@@ -11,7 +11,10 @@ export const currentUser = cache(async () => {
   const s = await readSession()
   if (!s) return null
   const user = await db.user.findUnique({ where: { id: s.uid } })
-  return user && user.active ? user : null
+  if (!user || !user.active) return null
+  // A password change ends every login made before it.
+  if (user.passwordChangedAt && s.iat < Math.floor(user.passwordChangedAt.getTime() / 1000)) return null
+  return user
 })
 
 // Admin may open every screen. Pass the roles that may use a page or action.

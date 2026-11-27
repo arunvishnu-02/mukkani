@@ -78,18 +78,28 @@ function findPoint(text: string) {
   return null
 }
 
-const MAPS_HOST = /^https?:\/\/(?:(?:maps\.app\.goo\.gl|app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs|share\.google)\b|(?:www\.|maps\.)?google\.[a-z.]+\/(?:maps|search|\?)|maps\.google\.[a-z.]+)/i
+const GOOGLE_HOST = /^(?:(?:www|maps|consent)\.)?google\.(?:com|co\.in|in)$|^(?:maps\.app\.goo\.gl|app\.goo\.gl|goo\.gl|g\.co|share\.google)$/i
+// Only real Google addresses are ever opened by the server.
+const isGoogle = (u: string) => {
+  try {
+    const x = new URL(u)
+    return (x.protocol === 'https:' || x.protocol === 'http:') && !x.port && GOOGLE_HOST.test(x.hostname)
+  } catch {
+    return false
+  }
+}
 
 // A pasted Google Maps link (long, maps.google.com or maps.app.goo.gl short link) or "lat, lng" -> a point.
 export async function pointFromText(text: string): Promise<{ lat: number; lng: number } | null> {
   const direct = findPoint(text)
   if (direct) return direct
   const url = text.match(/https?:\/\/[^\s<>"']+/)?.[0]
-  if (!url || !MAPS_HOST.test(url)) return null
+  if (!url || !isGoogle(url)) return null
   // Short links: follow the redirects and read the point from the address, or from the page Google sends back.
   try {
     let at = url
     for (let i = 0; i < 6; i++) {
+      if (!isGoogle(at)) return null
       const res = await fetch(at, {
         redirect: 'manual',
         signal: AbortSignal.timeout(8000),

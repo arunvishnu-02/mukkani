@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { db } from '@/lib/db'
 import { requireUser } from '@/lib/auth'
+import { createSession } from '@/lib/session'
 import { day, parseDay } from '@/lib/dates'
 import { DEFAULTS, type SettingKey } from '@/lib/settings'
 import { Role } from '@/generated/prisma/enums'
@@ -80,7 +81,7 @@ export async function backupNow() {
 
 // Team + regions
 export async function saveUser(form: FormData) {
-  await requireUser(['ADMIN'])
+  const me = await requireUser(['ADMIN'])
   const id = s(form, 'id')
   const self = `/admin/users?user=${id ?? 'new'}`
   const data = {
@@ -91,11 +92,13 @@ export async function saveUser(form: FormData) {
     active: form.get('active') !== 'off',
   }
   const password = s(form, 'password')
-  if (password && password.length < 6) fail(self, 'Password must be at least 6 characters')
+  if (password && password.length < 8) fail(self, 'Password must be at least 8 characters')
   const taken = await db.user.findUnique({ where: { username: data.username } })
   if (taken && taken.id !== id) fail(self, `The username "${data.username}" is already used`)
   if (id) {
-    await db.user.update({ where: { id }, data: { ...data, ...(password ? { passwordHash: await bcrypt.hash(password, 10) } : {}) } })
+    await db.user.update({ where: { id }, data: { ...data, ...(password ? { passwordHash: await bcrypt.hash(password, 10), passwordChangedAt: new Date() } : {}) } })
+    // Changing your own password keeps you logged in on this device.
+    if (password && id === me.id) await createSession({ uid: me.id, role: data.role, name: data.name })
   } else {
     if (!password) fail(self, 'Set a password for the new user')
     await db.user.create({ data: { ...data, passwordHash: await bcrypt.hash(password!, 10) } })
