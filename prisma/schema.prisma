@@ -398,6 +398,23 @@ model Upload {
 }
 
 // Admin settings: prices, slots, fruits, message texts, report details.
+// Every card tap received from the RFID reader. Kept even when nothing is written to attendance.
+model RfidScan {
+  id      String   @id @default(uuid()) @db.Uuid
+  at      DateTime @default(now())
+  uid     String
+  staffId String?  @db.Uuid
+  // Which attendance time this tap filled (inTime, outTime, inTime2, outTime2) and the India time, HH:MM.
+  field   String?
+  time    String?
+  result  String
+  test    Boolean  @default(true)
+  saved   Boolean  @default(false)
+
+  @@index([at])
+  @@index([staffId, at])
+}
+
 model Setting {
   key   String @id
   value String @db.Text
@@ -457,6 +474,8 @@ model Staff {
   active    Boolean    @default(true)
   // Kitchen staff who also work the second shift (11 AM - 2 PM). Others have the first shift only.
   shift2    Boolean    @default(false)
+  // Number of this person's RFID card, for tapping in and out.
+  cardUid   String?    @unique
   createdAt DateTime   @default(now())
   days      StaffDay[]
 }
