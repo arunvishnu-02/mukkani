@@ -104,7 +104,9 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
         <Tile label="Active monthly" value={running.length} sub={`${f.newMonthly} new · ${f.renewals} renewed`} tone="leaf" />
         <Tile label="Trials this week" value={trialsWeek} sub={`${f.trialsWon} of ${f.trialsDone} took monthly`} tone="sky" />
         <Tile label="Boxes today" value={boxesToday} sub={`${sheet.rows.length - sheet.rows.filter((r) => r.absent).length} monthly · ${sheet.trials.length} trial`} tone="brand" />
-        <Tile label="Income" value={rupees(f.income)} sub={`${month.label} · ${f.profit < 0 ? 'loss' : 'profit'} ${rupees(Math.abs(f.profit))}`} tone="leaf" />
+        <Link href={`/admin/income-details?${here}`} title="See the details" className="block [&>div]:h-full hover:[&>div]:border-brand">
+          <Tile label="Income ›" value={rupees(f.income)} sub={`${month.label} · ${f.profit < 0 ? 'loss' : 'profit'} ${rupees(Math.abs(f.profit))}`} tone="leaf" />
+        </Link>
       </Tiles>
       <div className="grid items-start gap-4 lg:grid-cols-3">
         <Card title="Customers by category" sub="All leads today">
