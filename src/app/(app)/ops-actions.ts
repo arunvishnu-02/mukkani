@@ -150,10 +150,25 @@ export async function saveStaff(form: FormData) {
   const name = s(form, 'name')
   if (!name) fail(`${self}${self.includes('?') ? '&' : '?'}team=1`, 'Enter the name')
   const kind = s(form, 'kind') === 'DELIVERY' ? 'DELIVERY' : s(form, 'kind') === 'OFFICE' ? 'OFFICE' : 'KITCHEN'
-  const data = { name: name!, kind, phone: s(form, 'phone'), shift2: kind === 'KITCHEN' && form.get('shift2') === 'on' }
-  if (s(form, 'id')) await db.staff.update({ where: { id: id(form) }, data })
+  const editing = s(form, 'id') ? id(form) : null
+  const formUrl = `${self}${self.includes('?') ? '&' : '?'}${editing ? `edit=${editing}` : 'team=1'}`
+  const text = (k: string, max: number) => s(form, k)?.slice(0, max) ?? null
+  // RFID card chosen on the form. A form without the card box leaves the card as it is.
+  const card = form.has('cardUid') ? (s(form, 'cardUid')?.toUpperCase() ?? null) : undefined
+  if (card) {
+    if (!/^[0-9A-F]{8,20}$/.test(card)) fail(formUrl, 'That card number is not valid')
+    const taken = await db.staff.findUnique({ where: { cardUid: card } })
+    if (taken && taken.id !== editing) fail(formUrl, `That card already belongs to ${taken.name}`)
+  }
+  const data = {
+    name: name!, kind, phone: s(form, 'phone'), shift2: kind === 'KITCHEN' && form.get('shift2') === 'on',
+    dob: date(form, 'dob'), joinDate: date(form, 'joinDate'), address: text('address', 300),
+    emergencyName: text('emergencyName', 80), emergencyPhone: text('emergencyPhone', 20), notes: text('notes', 500),
+    ...(card !== undefined ? { cardUid: card } : {}),
+  }
+  if (editing) await db.staff.update({ where: { id: editing }, data })
   else await db.staff.create({ data })
-  done(self)
+  done(`${self}${self.includes('?') ? '&' : '?'}added=${editing ? 'changed' : 'new'}`)
 }
 
 // A person who has left stays in old days' records but is no longer listed.

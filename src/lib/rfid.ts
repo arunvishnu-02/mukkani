@@ -6,6 +6,24 @@ import { pickSlot, type DayTimes } from '@/lib/rfid-rules'
 
 export const KEY_SETTING = 'rfidKeyHash'
 export const MODE_SETTING = 'rfidMode'
+export const SEEN_SETTING = 'rfidSeen'
+// The reader says it is there every 15 seconds. Three missed messages mean offline.
+const ONLINE_MS = 50_000
+export type ReaderState = { state: 'online' | 'fault' | 'offline'; ago: number | null; lastTap: string | null }
+
+// Remembers when the reader was last heard from, and whether its card sensor answers.
+export async function readerSeen(sensorOk: boolean) {
+  const value = `${Date.now()}|${sensorOk ? 'ok' : 'fault'}`
+  await db.setting.upsert({ where: { key: SEEN_SETTING }, create: { key: SEEN_SETTING, value }, update: { value } })
+}
+
+export async function readerState(): Promise<ReaderState> {
+  const [seen, tap] = await Promise.all([db.setting.findUnique({ where: { key: SEEN_SETTING } }), db.rfidScan.findFirst({ orderBy: { at: 'desc' }, select: { id: true } })])
+  const [at, sensor] = seen?.value.split('|') ?? []
+  const ms = at ? Date.now() - Number(at) : null
+  const state = ms == null || ms > ONLINE_MS ? 'offline' : sensor === 'fault' ? 'fault' : 'online'
+  return { state, ago: ms == null ? null : Math.max(0, Math.round(ms / 1000)), lastTap: tap?.id ?? null }
+}
 export const CARD = /^[0-9A-F]{8,20}$/
 export const hashKey = (key: string) => createHash('sha256').update(key).digest('hex')
 

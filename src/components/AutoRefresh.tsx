@@ -10,7 +10,8 @@ export function AutoRefresh({ every = 60 }: { every?: number }) {
   useEffect(() => {
     let dirty = false
     let last = Date.now()
-    const onInput = (e: Event) => { if ((e.target as HTMLElement).closest('form')) dirty = true }
+    // "Select all" sends its change from the document itself, which has no closest().
+    const onInput = (e: Event) => { if ((e.target as Partial<Element>).closest?.('form')) dirty = true }
     const onSubmit = () => { dirty = false }
     const busy = () => {
       const el = document.activeElement as HTMLElement | null

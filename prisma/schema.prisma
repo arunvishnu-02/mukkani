@@ -476,6 +476,13 @@ model Staff {
   shift2    Boolean    @default(false)
   // Number of this person's RFID card, for tapping in and out.
   cardUid   String?    @unique
+  // Employee details taken when the person is added. All optional.
+  dob            DateTime? @db.Date
+  joinDate       DateTime? @db.Date
+  address        String?
+  emergencyName  String?
+  emergencyPhone String?
+  notes          String?
   createdAt DateTime   @default(now())
   days      StaffDay[]
 }
