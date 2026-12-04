@@ -45,7 +45,7 @@ export function ReaderWifi({ reader }: { reader: string }) {
     setBusy('now'); setSay(null)
     try {
       const r = await callReader(state?.ip ?? reader, '/api/wificonnect', { method: 'POST', body: new URLSearchParams({ ssid: ssid.trim(), pass }) }, 10000)
-      setSay({ ok: r.ok, text: `${await r.text()} If the new Wi-Fi is not the one this computer uses, press Connect reader on the RFID page again to give it the website address.` })
+      setSay({ ok: r.ok, text: `${await r.text()}` })
     } catch { setSay({ ok: false, text: noReach }) } finally { setBusy(null) }
   }
 

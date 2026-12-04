@@ -1,5 +1,3 @@
-import { networkInterfaces } from 'node:os'
-import { headers } from 'next/headers'
 import Link from 'next/link'
 import { requireUser } from '@/lib/auth'
 import { db } from '@/lib/db'
@@ -8,7 +6,6 @@ import { KEY_SETTING, readerState, rfidLive } from '@/lib/rfid'
 import { hms, workedTimes } from '@/lib/rfid-rules'
 import { Callout, Card, Chip, Drawer, Empty, ErrorNote, PageHeader } from '@/components/ui'
 import { DeviceKey } from './DeviceKey'
-import { ReaderConnect } from './ReaderConnect'
 import { ReaderSignal } from './ReaderSignal'
 import { ReaderWifi } from './ReaderWifi'
 import { assignCard, deleteTaps, removeCard, setRfidMode } from './actions'
@@ -28,11 +25,6 @@ export default async function RfidPage({ searchParams }: { searchParams: Promise
     db.rfidScan.findMany({ where: { staffId: null, at: { gte: addDays(day(0), -7) } }, orderBy: { at: 'desc' }, distinct: ['uid'], take: 20 }),
   ])
   const reader = await readerState()
-  // The address the reader should send taps to. On this computer's own test copy, localhost means nothing to the reader, so use the computer's Wi-Fi address.
-  const head = await headers()
-  const host = head.get('host') ?? 'localhost'
-  const lan = Object.entries(networkInterfaces()).flatMap(([name, list]) => (list ?? []).filter((i) => i.family === 'IPv4' && !i.internal).map((i) => ({ name, address: i.address }))).sort((a, b) => Number(b.name === 'en0') - Number(a.name === 'en0'))[0]?.address
-  const site = `${head.get('x-forwarded-proto') ?? 'http'}://${/^(localhost|127\.0\.0\.1)(:|$)/.test(host) && lan ? `${lan}${host.includes(':') ? `:${host.split(':')[1]}` : ''}` : host}/api/rfid`
   const names = new Map((await db.staff.findMany({ select: { id: true, name: true } })).map((s) => [s.id, s.name]))
   // Hours come from all of those people's taps since the oldest day listed, not only the 30 shown.
   const oldest = taps.at(-1)?.at
@@ -57,7 +49,6 @@ export default async function RfidPage({ searchParams }: { searchParams: Promise
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card title="1. Reader" sub={key ? 'A device key is set.' : 'Create a key, then put it in the reader code.'}>
           <DeviceKey has={!!key} />
-          <ReaderConnect site={site} reader={reader.ip ?? ''} />
           <form action={setRfidMode} className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
             <input type="hidden" name="mode" value={live ? 'test' : 'live'} />
             <span className="flex-1 text-[13px]">{live ? 'Go back to testing without changing attendance.' : 'Turn on after testing, so taps are saved to attendance.'}</span>
