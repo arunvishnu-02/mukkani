@@ -7,22 +7,55 @@ import { pickSlot, type DayTimes } from '@/lib/rfid-rules'
 export const KEY_SETTING = 'rfidKeyHash'
 export const MODE_SETTING = 'rfidMode'
 export const SEEN_SETTING = 'rfidSeen'
+export const IP_SETTING = 'rfidIp'
+// A Wi-Fi change typed on the admin page, handed to the reader with its next online message (within 15 seconds).
+export const WIFI_SETTING = 'rfidWifiQueue'
+export const WIFI_RESULT_SETTING = 'rfidWifiResult'
+const WIFI_WAIT_MS = 10 * 60_000
 // The reader says it is there every 15 seconds. Three missed messages mean offline.
 const ONLINE_MS = 50_000
-export type ReaderState = { state: 'online' | 'fault' | 'offline'; ago: number | null; lastTap: string | null }
+export type ReaderState = { state: 'online' | 'fault' | 'offline'; ago: number | null; lastTap: string | null; ip: string | null; wifi: { waiting: boolean; note: string | null } }
 
 // Remembers when the reader was last heard from, and whether its card sensor answers.
-export async function readerSeen(sensorOk: boolean) {
-  const value = `${Date.now()}|${sensorOk ? 'ok' : 'fault'}`
-  await db.setting.upsert({ where: { key: SEEN_SETTING }, create: { key: SEEN_SETTING, value }, update: { value } })
+// The reader adds its own address to the message ("PING 192.168.0.20"), so the admin page can show it.
+export async function readerSeen(sensorOk: boolean, ip?: string) {
+  const put = (key: string, value: string) => db.setting.upsert({ where: { key }, create: { key, value }, update: { value } })
+  await put(SEEN_SETTING, `${Date.now()}|${sensorOk ? 'ok' : 'fault'}`)
+  if (ip) await put(IP_SETTING, ip)
 }
 
+const safe = (json: string): { ssid?: string; pass?: string; at?: number } => {
+  try { return JSON.parse(json) ?? {} } catch { return {} }
+}
+
+// The Wi-Fi change waiting for the reader, as the reply to its online message. It is handed over once and then deleted.
+export async function takeQueuedWifi(): Promise<string | null> {
+  const row = await db.setting.findUnique({ where: { key: WIFI_SETTING } })
+  if (!row) return null
+  const taken = await db.setting.deleteMany({ where: { key: WIFI_SETTING, value: row.value } })
+  const q = safe(row.value)
+  if (!taken.count || !q.ssid || Date.now() - (q.at ?? 0) > WIFI_WAIT_MS) return null
+  await saveWifiNote('Sent to the reader. Waiting for its answer.')
+  return `WIFI ${encodeURIComponent(q.ssid)} ${encodeURIComponent(q.pass ?? '')}`
+}
+
+export const saveWifiNote = (text: string) => db.setting.upsert({ where: { key: WIFI_RESULT_SETTING }, create: { key: WIFI_RESULT_SETTING, value: `${Date.now()}|${text}` }, update: { value: `${Date.now()}|${text}` } })
+
 export async function readerState(): Promise<ReaderState> {
-  const [seen, tap] = await Promise.all([db.setting.findUnique({ where: { key: SEEN_SETTING } }), db.rfidScan.findFirst({ orderBy: { at: 'desc' }, select: { id: true } })])
+  const [seen, tap, ip, queued, result] = await Promise.all([
+    db.setting.findUnique({ where: { key: SEEN_SETTING } }),
+    db.rfidScan.findFirst({ orderBy: { at: 'desc' }, select: { id: true } }),
+    db.setting.findUnique({ where: { key: IP_SETTING } }),
+    db.setting.findUnique({ where: { key: WIFI_SETTING } }),
+    db.setting.findUnique({ where: { key: WIFI_RESULT_SETTING } }),
+  ])
+  const waiting = !!queued && Date.now() - (Number(safe(queued.value).at) || 0) < WIFI_WAIT_MS
+  const [rAt, ...rText] = result?.value.split('|') ?? []
+  const note = result && Date.now() - Number(rAt) < 30 * 60_000 ? rText.join('|') : null
   const [at, sensor] = seen?.value.split('|') ?? []
   const ms = at ? Date.now() - Number(at) : null
   const state = ms == null || ms > ONLINE_MS ? 'offline' : sensor === 'fault' ? 'fault' : 'online'
-  return { state, ago: ms == null ? null : Math.max(0, Math.round(ms / 1000)), lastTap: tap?.id ?? null }
+  return { state, ago: ms == null ? null : Math.max(0, Math.round(ms / 1000)), lastTap: tap?.id ?? null, ip: ip?.value ?? null, wifi: { waiting, note } }
 }
 export const CARD = /^[0-9A-F]{8,20}$/
 export const hashKey = (key: string) => createHash('sha256').update(key).digest('hex')

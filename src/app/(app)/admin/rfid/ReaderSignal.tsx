@@ -39,7 +39,7 @@ export function ReaderSignal({ first }: { first: ReaderState }) {
     : now.ago == null ? 'The reader has never connected.'
     : now.state === 'offline' ? `Last heard ${now.ago < 120 ? `${now.ago} seconds` : now.ago < 7200 ? `${Math.round(now.ago / 60)} minutes` : `${Math.round(now.ago / 3600)} hours`} ago. Check its power and Wi-Fi.`
     : now.state === 'fault' ? 'Check the wires between the sensor and the board.'
-    : 'Ready for card taps.'
+    : `Ready for card taps.${now.ip ? ` Reader address: ${now.ip}` : ''}`
   return (
     <div role="status" className={`flex items-center gap-3 rounded-[10px] border px-4 py-3 ${look.box}`}>
       <span className="relative flex size-4 shrink-0">

@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { requireUser } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { CARD, KEY_SETTING, MODE_SETTING, hashKey, readerState, type ReaderState } from '@/lib/rfid'
+import { CARD, KEY_SETTING, MODE_SETTING, WIFI_SETTING, hashKey, readerState, saveWifiNote, type ReaderState } from '@/lib/rfid'
 
 const PAGE = '/admin/rfid'
 const put = (key: string, value: string) => db.setting.upsert({ where: { key }, create: { key, value }, update: { value } })
@@ -18,6 +18,17 @@ function done(error?: string): never {
 export async function checkReader(): Promise<ReaderState> {
   await requireUser(['ADMIN'])
   return readerState()
+}
+
+// Hands a new Wi-Fi name and password to the reader. It takes them with its next online message (within 15 seconds).
+export async function queueWifi(ssid: string, pass: string): Promise<string | null> {
+  await requireUser(['ADMIN'])
+  const ok = z.object({ ssid: z.string().min(1).max(32), pass: z.string().max(63).refine((p) => p === '' || p.length >= 8) }).safeParse({ ssid: ssid.trim(), pass })
+  if (!ok.success) return 'The Wi-Fi name must be 1 to 32 letters, and the password empty or 8 to 63 characters.'
+  const value = JSON.stringify({ ssid: ok.data.ssid, pass: ok.data.pass, at: Date.now() })
+  await db.setting.upsert({ where: { key: WIFI_SETTING }, create: { key: WIFI_SETTING, value }, update: { value } })
+  await saveWifiNote('Waiting for the reader to pick it up.')
+  return null
 }
 
 // The newest card tapped after the given time, for the employee form. owner is set when somebody has that card.
