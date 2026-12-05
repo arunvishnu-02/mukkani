@@ -66,8 +66,8 @@ export function planPackage(opts: {
   let leave = 0
   let end: Date | null = null
   const pausedOn = (d: Date) => !!opts.pause && d >= opts.pause.from && (opts.pause.until == null || d <= opts.pause.until)
-  // A package can stretch at most 4 months (long leave); beyond that the end is unknown.
-  for (let d = opts.start, i = 0; count < total && i < 120; d = addDays(d, 1), i++) {
+  // A package can stretch at most about 14 months (long leave); beyond that the end is unknown.
+  for (let d = opts.start, i = 0; count < total && i < 430; d = addDays(d, 1), i++) {
     const k = keyOf(d)
     const a = att.get(k)
     const st = a?.status

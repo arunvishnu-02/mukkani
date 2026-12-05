@@ -38,6 +38,23 @@ export function runningPackages(today = day(0)): Promise<Running[]> {
 const resumeEnded = cache(async (at: number) => {
   const back = await db.lead.findMany({ where: { customerStatus: 'PAUSED', pausedUntil: { lt: new Date(at) } }, select: { id: true, pausedUntil: true } })
   if (back.length === 0) return
+  // Write the leave days down as Absent before the pause is forgotten. Otherwise the days nobody entered would
+  // count as boxes delivered once the customer is Active again, and the end date would jump back (leave lost).
+  // Only adds rows for days with no entry; nothing already entered is changed.
+  const packs = await db.package.findMany({ where: { status: 'ACTIVE', leadId: { in: back.map((b) => b.id) } }, orderBy: { number: 'asc' }, select: { leadId: true, startDate: true } })
+  const startOf = new Map<string, Date>()
+  for (const p of packs) if (!startOf.has(p.leadId)) startOf.set(p.leadId, p.startDate)
+  for (const b of back) {
+    const start = startOf.get(b.id)
+    if (!start || !b.pausedUntil) continue
+    const entered = await db.attendance.findMany({ where: { leadId: b.id, date: { gte: start } }, select: { date: true } })
+    const last = entered.reduce<Date | null>((m, a) => (!m || a.date > m ? a.date : m), null)
+    const rows: { leadId: string; date: Date; status: 'ABSENT'; remarks: string }[] = []
+    for (let d = last ? addDays(last, 1) : start; d <= b.pausedUntil; d = addDays(d, 1)) {
+      if (!isSunday(d)) rows.push({ leadId: b.id, date: d, status: 'ABSENT', remarks: 'On leave (paused)' })
+    }
+    if (rows.length) await db.attendance.createMany({ data: rows, skipDuplicates: true })
+  }
   await db.lead.updateMany({ where: { id: { in: back.map((b) => b.id) }, customerStatus: 'PAUSED' }, data: { customerStatus: 'ACTIVE', pausedUntil: null } })
   await db.activity.createMany({ data: back.map((b) => ({ leadId: b.id, kind: 'status', text: 'Back from leave', detail: `Leave ended ${keyOf(b.pausedUntil!)}. Active again.` })) })
 })
