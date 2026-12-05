@@ -416,11 +416,10 @@ export async function saveAttendanceAction(form: FormData) {
   redirect(`${back(form, '/attendance')}&saved=${rows.length}`)
 }
 
-// End-date reminder: record it, then open WhatsApp with the message ready.
-// The renewal answer, taken by sales (the kitchen's day 26 call stores the same answer).
+// Save the kitchen manager's renewal decision in the same record as the day 26 call.
 // No: the customer moves to Not interested; the current month still runs to its last box.
 export async function saveRenewalDecisionAction(form: FormData) {
-  const user = await requireUser(['SALES', 'KITCHEN'])
+  const user = await requireUser(['KITCHEN'])
   const packageId = z.string().uuid().parse(s(form, 'packageId'))
   const decision = z.enum(['YES', 'NO', 'UNDECIDED']).parse(s(form, 'decision'))
   const reason = s(form, 'reason') === 'Other' ? s(form, 'reasonOther') ?? 'Other' : s(form, 'reason')
@@ -433,6 +432,7 @@ export async function saveRenewalDecisionAction(form: FormData) {
   redirect(decision === 'YES' ? `/customers/${pkg.leadId}?start=1` : back(form, '/renewals'))
 }
 
+// End-date reminder: record it, then open WhatsApp with the message ready.
 export async function sendReminderAction(form: FormData) {
   const user = await requireUser(['SALES'])
   const id = z.string().uuid().parse(s(form, 'packageId'))

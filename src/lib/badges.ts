@@ -32,7 +32,7 @@ export async function navBadges(role: string): Promise<Badges> {
     admin ? db.dayRequest.count({ where: { status: 'PENDING' } }) : none,
     admin ? db.adminNotice.count({ where: { seenAt: null } }) : none,
     kitchen ? dayClose(tomorrow) : Promise.resolve(null),
-    sales || kitchen ? renewalList(today).then((x) => x.filter((r) => r.finished && (r.decision == null || r.decision === 'UNDECIDED' || r.decision === 'YES')).length) : none,
+    kitchen ? renewalList(today).then((x) => x.filter((r) => r.finished && (r.decision == null || r.decision === 'UNDECIDED' || r.decision === 'YES')).length) : none,
   ])
   await kitchenLate(today).catch(() => [])
   const reminders = running.filter((r) => r.plan.end && r.plan.end >= today && endsSoon(r.plan, today) && !r.pkg.reminderSentAt && r.pkg.lead.customerStatus !== 'PAUSED').length

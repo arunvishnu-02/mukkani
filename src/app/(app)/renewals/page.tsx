@@ -9,10 +9,10 @@ import { Chip, Drawer, Empty, PageHeader, Pills, StatusChip, Tabs, Tile, Tiles, 
 import { Reveal } from '@/components/Reveal'
 import { saveRenewalDecisionAction } from '../actions'
 
-// Month over: will the customer continue? Sales sees everyone whose month ends in 3 days or has ended without
-// a next month, with the kitchen's renewal call answer, and records Continue / Not continuing from here.
+// The kitchen manager reviews packs ending within three days and finished packs without a next month.
+// The page shows the day 26 call answer and lets the manager record the customer's decision.
 export default async function RenewalsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  await requireUser(['SALES', 'KITCHEN'])
+  await requireUser(['KITCHEN'])
   const sp = await searchParams
   const today = day(0)
   const [all, st] = await Promise.all([renewalList(today), getSettings()])
@@ -30,7 +30,7 @@ export default async function RenewalsPage({ searchParams }: { searchParams: Pro
       : fill(st.msgReminder, { name: firstName(r.pkg.lead.name), endDate: fmtWeekday(r.plan.end) })
   return (
     <>
-      <PageHeader title="Renewals" crumb="Sales" sub="Customers whose month ends in the next 3 days or has ended. Ask if they continue, then start next month or mark them as not continuing.">
+      <PageHeader title="Renewals" crumb="Kitchen" sub="Customers whose month ends in the next 3 days or has ended. Ask if they continue, then start next month or mark them as not continuing.">
         <Tabs items={[
           { label: `Month over ${finished.length}`, href: '/renewals', active: tab === 'finished' },
           { label: `Ending in 3 days ${ending.length}`, href: '/renewals?tab=ending', active: tab === 'ending' },

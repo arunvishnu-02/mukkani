@@ -127,7 +127,7 @@ footer { color: var(--muted); font-size: 13px; padding-block: 24px 40px; border-
 
   <section class="role" id="sales">
     <h2>Sales</h2>
-    <p class="who">Attendance, leads, renewals, payments and the menu.</p>
+    <p class="who">Attendance, leads, reminders, payments and the menu.</p>
 
     <div class="step"><div class="when">9:00 AM</div><div>
       <h3>Enter today's attendance</h3>
@@ -165,14 +165,11 @@ footer { color: var(--muted); font-size: 13px; padding-block: 24px 40px; border-
     </div></div>
 
     <div class="step"><div class="when">Afternoon</div><div>
-      <h3>Renewals and reminders</h3>
-      <span class="path">Renewals · Reminders</span>
-      <ol>
-        <li><b>Renewals › Month over</b>: customers who finished 26 boxes. Tap <span class="btn g">Ask</span> to send the WhatsApp message.</li>
-        <li>If they say yes, tap <b>Continue · start month 2</b>. The start date is filled in. Tick Paid if paid, then <b>Start</b>.</li>
-        <li>If they say no, tap <b>Not continuing</b> and pick the reason.</li>
-        <li><b>Ending in 3 days</b>: tap <span class="btn g">Remind</span>. <b>Reminders</b> has the same end-date messages.</li>
-      </ol>
+      <h3>End-date reminders</h3>
+      <span class="path">Reminders</span>
+      <ul>
+        <li>Send the WhatsApp reminder three days before a package ends.</li>
+      </ul>
     </div></div>
 
     <div class="step"><div class="when">When paid</div><div>
@@ -200,7 +197,7 @@ footer { color: var(--muted); font-size: 13px; padding-block: 24px 40px; border-
       <h3>Close the day (compulsory)</h3>
       <span class="path">Dashboard › checklist</span>
       <ol>
-        <li>Before you leave, every item on your dashboard checklist must be green: attendance, next day menu, reminders, renewal answers, follow-up calls, trial feedback.</li>
+        <li>Before you leave, every item on your dashboard checklist must be green: attendance, next day menu, reminders, follow-up calls, trial feedback.</li>
         <li>Tap an orange item to go straight to it.</li>
       </ol>
       <div class="note"><b>Not finished?</b> Next morning, today's attendance stays locked and shows what is missing. Admin is told. A missed attendance day needs admin to open it.</div>
@@ -288,13 +285,23 @@ footer { color: var(--muted); font-size: 13px; padding-block: 24px 40px; border-
       </ol>
     </div></div>
 
+    <div class="step"><div class="when">After calls</div><div>
+      <h3>Renewals</h3>
+      <span class="path">Renewals</span>
+      <ol>
+        <li>Open <b>Month over</b> for customers who finished their 26 boxes. Tap <span class="btn g">Ask</span> to send the WhatsApp message.</li>
+        <li>If they say yes, tap <b>Continue</b> and start their next month. Tick <b>Paid</b> if the payment has arrived.</li>
+        <li>If they say no, tap <b>Not continuing</b> and pick the reason.</li>
+      </ol>
+    </div></div>
+
     <div class="step"><div class="when">Every day</div><div>
       <h3>Boxes, stock and staff</h3>
       <ul>
         <li><b>Alternative boxes</b>: 25 in all. Note who has each one and when it comes back.</li>
         <li><b>Stock</b> and <b>Wastage</b>: fruit in, cut, waste in kg with the reason.</li>
         <li><b>Staff tracking</b>: ID card, uniform, in and out time, on-time pickup; for delivery staff, start and end km.</li>
-        <li><b>Renewals</b> and <b>Mark leave</b> work the same as for sales.</li>
+        <li>Use <b>Mark leave</b> to record a customer’s upcoming absence.</li>
       </ul>
     </div></div>
   </section>
@@ -348,7 +355,7 @@ footer { color: var(--muted); font-size: 13px; padding-block: 24px 40px; border-
           <tr><td>Daily menu</td><td><span class="dot">!</span> tomorrow's menu is not added</td><td>Sales</td></tr>
           <tr><td>Delivery attendance</td><td>Customers not entered today (after 9 AM)</td><td>Sales</td></tr>
           <tr><td>Reminders</td><td>End-date reminders to send today</td><td>Sales</td></tr>
-          <tr><td>Renewals</td><td>Month over, no answer yet</td><td>Sales, kitchen</td></tr>
+          <tr><td>Renewals</td><td>Month over, no answer yet</td><td>Kitchen</td></tr>
           <tr><td>Daily issues</td><td>Open issues</td><td>Everyone</td></tr>
           <tr><td>Today's boxes</td><td>Trials or packs added after 2 PM</td><td>Kitchen</td></tr>
           <tr><td>Customer calls</td><td>Calls to make</td><td>Kitchen</td></tr>
