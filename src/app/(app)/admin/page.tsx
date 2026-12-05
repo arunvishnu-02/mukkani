@@ -117,11 +117,8 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
         </Card>
         <Card title="Income and spend" sub={month.label}>
           <dl className="space-y-2 text-sm">
-            {[
-              ['Monthly packs', f.monthlyIncome],
-              ['Add-on drink', f.buttermilkIncome],
-              ['Trial boxes', f.trialIncome],
-            ].map(([l, v]) => <div key={l} className="flex justify-between"><dt className="text-muted">{l}</dt><dd className="font-semibold">{rupees(v as number)}</dd></div>)}
+            {f.incomeBy.length === 0 && <div className="flex justify-between"><dt className="text-muted">No income entered yet</dt><dd className="font-semibold">{rupees(0)}</dd></div>}
+            {f.incomeBy.map(([l, v]) => <div key={l} className="flex justify-between"><dt className="text-muted">{l}</dt><dd className="font-semibold">{rupees(v)}</dd></div>)}
             <div className="flex justify-between border-t border-line pt-2"><dt className="font-semibold">Income</dt><dd className="font-bold text-leaf">{rupees(f.income)}</dd></div>
             <div className="flex justify-between"><dt className="text-muted">Purchases</dt><dd className="font-semibold">- {rupees(f.purchases)}</dd></div>
             <div className="flex justify-between"><dt className="text-muted">Expenses</dt><dd className="font-semibold">- {rupees(f.expenses)}</dd></div>

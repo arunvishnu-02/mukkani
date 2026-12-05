@@ -41,7 +41,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
         <Tabs items={[tab('day', 'Daily'), tab('week', 'Weekly'), tab('month', 'Monthly')]} />
       </PageHeader>
       <Tiles cols={5}>
-        <Tile label="Money received" value={rupees(f.income)} sub="packs, add-on drinks and trials paid" tone="leaf" />
+        <Tile label="Money received" value={rupees(f.income)} sub="entered on the Income page" tone="leaf" />
         <Tile label="Money spent" value={rupees(f.spent)} sub="purchases + expenses entered" tone="red" />
         <Tile label={f.profit < 0 ? 'Loss' : 'Profit'} value={rupees(Math.abs(f.profit))} sub="received minus spent" tone={f.profit < 0 ? 'red' : 'leaf'} />
         <Tile label="Boxes delivered" value={f.boxesDelivered} sub="marked Delivered in attendance" tone="brand" />
@@ -61,9 +61,8 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
         </Card>
         <Card title="Money" sub={`Received and spent · ${p.label}`}>
           <dl>
-            <Line label="Monthly packs" hint="Packs marked paid" value={rupees(f.monthlyIncome)} />
-            <Line label="Add-on drink" hint="Paid with the pack" value={rupees(f.buttermilkIncome)} />
-            <Line label="Trial boxes" hint="Trials marked paid" value={rupees(f.trialIncome)} />
+            {f.incomeBy.length === 0 && <Line label="No income entered" hint="Add it on the Income page" value={rupees(0)} />}
+            {f.incomeBy.map(([l, v]) => <Line key={l} label={l} hint="Entered on the Income page" value={rupees(v)} />)}
             <Line label="Money received" value={rupees(f.income)} total tone="leaf" />
             {f.byCategory.length === 0 ? <Line label="Nothing spent" hint="No purchase or expense entered" value={rupees(0)} /> : f.byCategory.map(([c, v]) => <Line key={c} label={c} hint="Purchase + expenses" value={`- ${rupees(v)}`} />)}
             <Line label="Money spent" value={`- ${rupees(f.spent)}`} total tone="red" />

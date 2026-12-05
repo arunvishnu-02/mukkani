@@ -19,7 +19,7 @@ export function period(kind: string | undefined, today = day(0)): Period & { kin
 
 export const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '–')
 
-// Money received: a monthly pack counts on the day it was marked paid, a trial on its delivery date.
+// Money received is what was typed on the Income page (money that came in, added by hand), by the date of each entry.
 export function figures({ from, to }: { from: Date; to: Date }) {
   return figuresFor(from.getTime(), to.getTime())
 }
@@ -27,24 +27,29 @@ export function figures({ from, to }: { from: Date; to: Date }) {
 // Loaded once per page: the overview asks for the same period twice (totals and per salesperson).
 const figuresFor = cache(async (fromAt: number, toAt: number) => {
   const range = { gte: new Date(fromAt), lt: new Date(toAt) }
-  const [leads, trials, trialsDone, packages, paidPkgs, paidTrials, money, delivered, notInterested, waste] = await Promise.all([
+  const [leads, trials, trialsDone, packages, received, money, delivered, notInterested, waste] = await Promise.all([
     db.lead.findMany({ where: { createdAt: range }, select: { source: true, ownerId: true } }),
     db.trialBox.findMany({ where: { createdAt: range }, select: { lead: { select: { ownerId: true } } } }),
     db.trialBox.findMany({ where: { status: 'DONE', updatedAt: range }, select: { result: true, lead: { select: { ownerId: true } } } }),
     db.package.findMany({ where: { createdAt: range }, select: { number: true, lead: { select: { ownerId: true } } } }),
-    db.package.findMany({ where: { paid: true, paidAt: range }, select: { price: true, buttermilkQty: true, buttermilkPrice: true } }),
-    db.trialBox.findMany({ where: { paid: true, deliveryDate: range }, select: { price: true } }),
+    db.incomeEntry.findMany({ where: { date: range }, select: { item: true, amount: true } }),
     db.moneyEntry.findMany({ where: { date: range }, select: { type: true, amount: true, category: true } }),
     db.attendance.count({ where: { date: range, status: 'DELIVERED' } }),
     db.lead.findMany({ where: { status: 'NOT_INTERESTED', updatedAt: range }, select: { notInterestedReason: true } }),
     db.wastage.findMany({ where: { date: range }, select: { wasteKg: true, cutKg: true } }),
   ])
-  const monthlyIncome = paidPkgs.reduce((a, p) => a + p.price, 0)
-  const buttermilkIncome = paidPkgs.reduce((a, p) => a + p.buttermilkQty * p.buttermilkPrice, 0)
-  const trialIncome = paidTrials.reduce((a, t) => a + t.price, 0)
+  // Grouped by what it was for ("Monthly pack", "Trial box"...), ignoring capital letters and extra spaces.
+  const byItem = new Map<string, { label: string; total: number }>()
+  for (const r of received) {
+    const key = r.item.trim().toLowerCase()
+    const row = byItem.get(key) ?? { label: r.item.trim() || 'Other', total: 0 }
+    row.total += r.amount
+    byItem.set(key, row)
+  }
+  const incomeBy = [...byItem.values()].sort((a, b) => b.total - a.total).map((r) => [r.label, r.total] as [string, number])
   const purchases = money.filter((m) => m.type === 'PURCHASE').reduce((a, m) => a + m.amount, 0)
   const expenses = money.filter((m) => m.type === 'EXPENSE').reduce((a, m) => a + m.amount, 0)
-  const income = monthlyIncome + buttermilkIncome + trialIncome
+  const income = received.reduce((a, r) => a + r.amount, 0)
   const reasons = new Map<string, number>()
   for (const l of notInterested) reasons.set(l.notInterestedReason ?? 'No reason given', (reasons.get(l.notInterestedReason ?? 'No reason given') ?? 0) + 1)
   const sources = new Map<string, number>()
@@ -59,9 +64,7 @@ const figuresFor = cache(async (fromAt: number, toAt: number) => {
     trialsWon: trialsDone.filter((t) => t.result === 'MONTHLY').length,
     newMonthly: packages.filter((p) => p.number === 1).length,
     renewals: packages.filter((p) => p.number > 1).length,
-    monthlyIncome,
-    buttermilkIncome,
-    trialIncome,
+    incomeBy,
     income,
     purchases,
     expenses,
