@@ -31,7 +31,7 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
   const today = day(0)
   // The figures follow the period picked at the top: today, this week, this month, or one chosen day.
   const picked = isDay(sp.date) ? parseDay(sp.date) : null
-  const base = picked ? period('day', picked) : period(sp.period === 'day' || sp.period === 'week' ? sp.period : 'month', today)
+  const base = picked ? period('day', picked) : period(sp.period === 'day' || sp.period === 'week' || sp.period === 'last' ? sp.period : 'month', today)
   const month = { ...base, label: picked ? fmtWeekday(picked) : base.label }
   const here = picked ? `date=${dayInput(picked)}` : `period=${base.kind}`
   const SORTS = ['leads', 'calls', 'trials', 'monthly'] as const
@@ -72,7 +72,7 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
       {close.applies && !close.done && <DayClose work={close.work} sheetDate={nextSheet} items={close.items} />}
       {!sClose.done && <DayClose work={sClose.work} sheetDate={sClose.next} items={sClose.items} what="attendance" />}
       <div className="flex flex-wrap items-center gap-2.5">
-        <Tabs items={[['day', 'Today'], ['week', 'This week'], ['month', 'This month']].map(([k, l]) => ({ label: l, href: `/admin?period=${k}`, active: !picked && base.kind === k }))} />
+        <Tabs items={[['day', 'Today'], ['week', 'This week'], ['month', 'This month'], ['last', 'Last month']].map(([k, l]) => ({ label: l, href: `/admin?period=${k}`, active: !picked && base.kind === k }))} />
         <div className="flex-1" />
         <form action="/admin" className="flex items-center gap-2">
           <span className="text-[13px] font-medium text-muted">Check one day</span>

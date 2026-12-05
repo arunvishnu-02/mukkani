@@ -26,7 +26,8 @@ const FILTERS: [string, string, LeadStatus | null][] = [
 ]
 
 export default async function LeadsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  await requireUser(['SALES'])
+  const me = await requireUser(['SALES'])
+  const canPay = me.role === 'ADMIN' // only admin enters payments
   const sp = await searchParams
   const f = FILTERS.find((x) => x[0] === sp.f) ?? FILTERS[0]
   const q = sp.q?.trim()
@@ -144,7 +145,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                     <div><label className="label">Pack start date</label><DateField name="startDate" defaultValue={dayInput(day(1))} /></div>
                     <div><label className="label" htmlFor="new-drink">Add-on drink</label><select id="new-drink" name="buttermilkQty" className="input" defaultValue="0"><option value="0">No add-on drink</option><option value="1">1 bottle</option><option value="2">2 bottles</option><option value="3">3 bottles</option></select></div>
                   </div>
-                  <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" name="pkgPaid" className="size-4 accent-brand" /> Paid (Rs {st.monthlyPrice.toLocaleString('en-IN')})</label>
+                  {canPay && <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" name="pkgPaid" className="size-4 accent-brand" /> Paid (Rs {st.monthlyPrice.toLocaleString('en-IN')})</label>}
                   <p className="text-xs text-muted">Starts the 26-day monthly pack without a trial, for the Time slot picked above, if any.</p>
                 </Reveal>
               </div>

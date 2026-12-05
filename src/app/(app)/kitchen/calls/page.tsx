@@ -11,7 +11,7 @@ import { Reveal } from '@/components/Reveal'
 import { ShareQr } from '@/components/ShareQr'
 import { customerCallAction, markPaidAction } from '../actions'
 
-// Kitchen manager calls: new customers day 1, 5, 15 and 26 of the first month; later months day 15 and 26.
+// Kitchen manager calls: new customers day 1, 15 and 26 of the first month; later months day 15 and 26.
 export default async function CustomerCalls({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requireUser(['KITCHEN'])
   const sp = await searchParams
@@ -31,7 +31,6 @@ export default async function CustomerCalls({ searchParams }: { searchParams: Pr
     ['overdue', 'Overdue', (d) => d.date < today],
     ['renewal', 'Renewal · day 26', (d) => d.renewal],
     ['1', 'Day 1', (d) => d.dayNo === 1],
-    ['5', 'Day 5', (d) => d.dayNo === 5],
     ['15', 'Day 15', (d) => d.dayNo === 15],
   ]
   const kind = KINDS.find(([k]) => k === sp.f) ?? KINDS[0]
@@ -47,7 +46,7 @@ export default async function CustomerCalls({ searchParams }: { searchParams: Pr
   const payText = (name: string, bm: number) => fill(msgs.msgRenewal, { name: firstName(name), amount: amount(bm).toLocaleString('en-IN') })
   return (
     <>
-      <PageHeader title="Customer calls" sub="New customers: day 1, 5, 15 and 26 of the first month. From month 2: day 15 and 26. Day 26 is the renewal call. Sunday is not counted." />
+      <PageHeader title="Customer calls" sub="Day 1: new customers only. Day 15: new and existing customers. Day 26 is the renewal call. Sunday is not counted." />
       <ErrorNote error={sp.error} />
       <Tiles cols={5}>
         <Tile label="Calls due today" value={dueToday} sub={`${due.length} to make in all`} tone="brand" />
@@ -141,7 +140,7 @@ export default async function CustomerCalls({ searchParams }: { searchParams: Pr
           </table>
         )}
       </section>
-      <Callout tone="brand">Day 1 and day 5 calls are only for new customers in their first month. Sunday is not counted.</Callout>
+      <Callout tone="brand">The day 1 call is only for new customers in their first month; the day 15 call is for new and existing customers. Sunday is not counted.</Callout>
       {selected && (
         <Drawer
           title={`${selected.renewal ? 'Renewal call' : `Day ${selected.dayNo} call`} · ${selected.pkg.lead.name}`}

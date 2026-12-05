@@ -14,7 +14,7 @@ import { deleteIncomeEntries, saveIncomeEntry } from '../actions'
 export default async function Income({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requireUser(['ADMIN'])
   const sp = await searchParams
-  const p = period(sp.period === 'week' ? 'week' : 'month')
+  const p = period(sp.period === 'week' || sp.period === 'last' ? sp.period : 'month')
   const accounts = (await appSettings()).incomeAccounts
   const entries = await db.incomeEntry.findMany({ where: { date: { gte: p.from, lt: p.to } }, orderBy: [{ date: 'desc' }, { createdAt: 'desc' }] })
   const total = entries.reduce((a, e) => a + e.amount, 0)
@@ -33,7 +33,7 @@ export default async function Income({ searchParams }: { searchParams: Promise<R
   return (
     <>
       <PageHeader title="Income" crumb="Business" sub="Money that came in, added by hand. Only admin sees this.">
-        <Tabs items={[{ label: 'This month', href: qs({ period: null }), active: p.kind === 'month' }, { label: 'This week', href: qs({ period: 'week' }), active: p.kind === 'week' }]} />
+        <Tabs items={[{ label: 'This month', href: qs({ period: null }), active: p.kind === 'month' }, { label: 'This week', href: qs({ period: 'week' }), active: p.kind === 'week' }, { label: 'Last month', href: qs({ period: 'last' }), active: p.kind === 'last' }]} />
         <Link href={qs({ add: '1' })} className="btn">Add income</Link>
       </PageHeader>
       <ErrorNote error={open ? undefined : sp.error} />

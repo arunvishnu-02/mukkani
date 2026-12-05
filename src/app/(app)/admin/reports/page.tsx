@@ -38,7 +38,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
   return (
     <>
       <PageHeader title="Reports" crumb="Business" sub={`${p.label} · ${sub}`}>
-        <Tabs items={[tab('day', 'Daily'), tab('week', 'Weekly'), tab('month', 'Monthly')]} />
+        <Tabs items={[tab('day', 'Daily'), tab('week', 'Weekly'), tab('month', 'Monthly'), tab('last', 'Last month')]} />
       </PageHeader>
       <Tiles cols={5}>
         <Tile label="Money received" value={rupees(f.income)} sub="entered on the Income page" tone="leaf" />

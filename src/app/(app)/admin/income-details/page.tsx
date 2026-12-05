@@ -11,7 +11,7 @@ export default async function IncomeDetails({ searchParams }: { searchParams: Pr
   await requireUser(['ADMIN'])
   const sp = await searchParams
   const picked = isDay(sp.date) ? parseDay(sp.date) : null
-  const base = picked ? period('day', picked) : period(sp.period === 'day' || sp.period === 'week' ? sp.period : 'month')
+  const base = picked ? period('day', picked) : period(sp.period === 'day' || sp.period === 'week' || sp.period === 'last' ? sp.period : 'month')
   const label = picked ? fmtWeekday(picked) : base.label
   const here = picked ? `date=${dayInput(picked)}` : `period=${base.kind}`
   const range = { gte: base.from, lt: base.to }
@@ -24,7 +24,7 @@ export default async function IncomeDetails({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader title="Income details" crumb={<Link href={`/admin?${here}`} className="hover:text-brand">‹ Overview</Link>} sub={`${label} · Only admin sees this.`}>
-        <Tabs items={[['day', 'Today'], ['week', 'This week'], ['month', 'This month']].map(([k, l]) => ({ label: l, href: `/admin/income-details?period=${k}`, active: !picked && base.kind === k }))} />
+        <Tabs items={[['day', 'Today'], ['week', 'This week'], ['month', 'This month'], ['last', 'Last month']].map(([k, l]) => ({ label: l, href: `/admin/income-details?period=${k}`, active: !picked && base.kind === k }))} />
         <Link href="/admin/income" className="btn-secondary btn-sm">Open Income page</Link>
       </PageHeader>
       <Tiles cols={4}>

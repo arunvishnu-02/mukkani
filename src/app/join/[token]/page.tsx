@@ -52,7 +52,7 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
                 <select id="j-slot" name="slot" className="input" defaultValue=""><option value="">Pick a time</option>{(st?.slots ?? []).map((x) => <option key={x}>{x}</option>)}</select>
               </div>
             </div>
-            <div><label className="label">Date of birth *</label><DateField name="dob" required birthday /></div>
+            <div><label className="label">Date of birth (optional)</label><DateField name="dob" birthday /></div>
             <div><label className="label" htmlFor="j-avoid">Fruits or foods you do not eat *</label><input id="j-avoid" name="avoidFoods" required className="input" placeholder="For example: banana, papaya. Type None if nothing" /></div>
             <div><label className="label" htmlFor="j-salad">Salad items you do not eat</label><input id="j-salad" name="avoidSalad" className="input" placeholder="For example: peanut, onion. Leave empty if nothing" /></div>
             <div><label className="label" htmlFor="j-health">Any health condition we should know *</label><input id="j-health" name="healthNotes" required className="input" placeholder="For example: diabetes. Type None if nothing" /></div>

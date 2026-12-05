@@ -6,11 +6,16 @@ import { addDays, day } from '@/lib/dates'
 // Business figures for a period [from, to). Used by the admin overview, Reports and the CSV downloads.
 export type Period = { from: Date; to: Date; label: string }
 
-export function period(kind: string | undefined, today = day(0)): Period & { kind: 'day' | 'week' | 'month' } {
+export function period(kind: string | undefined, today = day(0)): Period & { kind: 'day' | 'week' | 'month' | 'last' } {
   if (kind === 'day') return { kind: 'day', from: today, to: addDays(today, 1), label: 'Today' }
   if (kind === 'week') {
     const back = (today.getUTCDay() + 6) % 7 // Monday is the first day
     return { kind: 'week', from: addDays(today, -back), to: addDays(today, 7 - back), label: 'This week' }
+  }
+  if (kind === 'last') {
+    const lf = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, 1))
+    const lt = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1))
+    return { kind: 'last', from: lf, to: lt, label: new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(lf) }
   }
   const from = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1))
   const to = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 1))

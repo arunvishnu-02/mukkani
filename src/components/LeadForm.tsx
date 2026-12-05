@@ -19,7 +19,7 @@ export function LeadFields({ lead, regions, slots }: { lead?: Lead | null; regio
           <label className="label">Source *</label>
           <select name="source" required className="input" defaultValue={lead?.source ?? 'WHATSAPP'}>{Object.entries(SOURCE).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         </div>
-        <div><label className="label">Date of birth *</label><DateField name="dob" required defaultValue={dayInput(lead?.dob)} birthday /></div>
+        <div><label className="label">Date of birth</label><DateField name="dob" defaultValue={dayInput(lead?.dob)} birthday /></div>
       </div>
       <Reveal name="source" values={['OTHER']} initial={lead?.source ?? 'WHATSAPP'}>
         <div><label className="label">Which other source? *</label><input name="sourceOther" className="input" defaultValue={lead?.sourceOther ?? ''} placeholder="For example: friend, pamphlet, apartment group" /></div>

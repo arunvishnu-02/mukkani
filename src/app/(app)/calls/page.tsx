@@ -15,7 +15,8 @@ import { DateField } from '@/components/DateField'
 const OPEN: Prisma.LeadWhereInput = { status: 'FOLLOW_UP' }
 
 export default async function CallRegister({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  await requireUser(['SALES'])
+  const me = await requireUser(['SALES'])
+  const canPay = me.role === 'ADMIN' // only admin enters payments
   const sp = await searchParams
   const tab = sp.tab === 'overdue' || sp.tab === 'upcoming' ? sp.tab : 'today'
   const today = day(0)
@@ -125,7 +126,7 @@ export default async function CallRegister({ searchParams }: { searchParams: Pro
               </div>
             </Reveal>
             <Reveal name="outcome" values={['MONTHLY']}>
-              <PackageFields start={day(1)} regions={regions} slots={st.slots} regionId={selected.regionId} price={st.monthlyPrice} bmPrice={st.buttermilkPrice} />
+              <PackageFields start={day(1)} regions={regions} slots={st.slots} regionId={selected.regionId} price={st.monthlyPrice} bmPrice={st.buttermilkPrice} canPay={canPay} />
             </Reveal>
             <Reveal name="outcome" values={['NOT_INTERESTED']}>
               <div><span className="label">Reason</span><Pills name="reason" options={NOT_INTERESTED_REASONS.map((r) => [r, r])} /></div>

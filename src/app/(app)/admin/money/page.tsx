@@ -18,7 +18,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<Re
   await requireUser(['ADMIN'])
   const sp = await searchParams
   const accounts = (await appSettings()).expenseAccounts
-  const p = period(sp.period === 'week' ? 'week' : 'month')
+  const p = period(sp.period === 'week' || sp.period === 'last' ? sp.period : 'month')
   const type = sp.type === 'PURCHASE' || sp.type === 'EXPENSE' ? sp.type : null
   const entries = await db.moneyEntry.findMany({
     where: { date: { gte: p.from, lt: p.to }, ...(type ? { type } : {}) },
@@ -42,7 +42,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<Re
   return (
     <>
       <PageHeader title="Purchase + expenses" crumb="Business" sub="Everything bought or paid for, with the bill photo. Only admin sees this.">
-        <Tabs items={[{ label: 'This month', href: qs({ period: null }), active: p.kind === 'month' }, { label: 'This week', href: qs({ period: 'week' }), active: p.kind === 'week' }]} />
+        <Tabs items={[{ label: 'This month', href: qs({ period: null }), active: p.kind === 'month' }, { label: 'This week', href: qs({ period: 'week' }), active: p.kind === 'week' }, { label: 'Last month', href: qs({ period: 'last' }), active: p.kind === 'last' }]} />
         <Link href={qs({ add: '1' })} className="btn">Add entry</Link>
       </PageHeader>
       <ErrorNote error={open ? undefined : sp.error} />

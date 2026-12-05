@@ -130,8 +130,8 @@ export function calendarWeeks(plan: PackagePlan): (PlanDay | { date: Date; kind:
   return weeks
 }
 
-// Kitchen manager call days: first month day 1, 5, 15, 26; later months day 15, 26 (day 26 = renewal).
-export const callDays = (packageNumber: number) => (packageNumber === 1 ? [1, 5, 15, 26] : [15, 26])
+// Kitchen manager call days: day 1 only for a new customer (first month); day 15 for new and existing; day 26 = renewal.
+export const callDays = (packageNumber: number) => (packageNumber === 1 ? [1, 15, 26] : [15, 26])
 
 // Add-on drink goes out Monday, Wednesday and Friday.
 export const isButtermilkDay = (d: Date) => [1, 3, 5].includes(d.getUTCDay())

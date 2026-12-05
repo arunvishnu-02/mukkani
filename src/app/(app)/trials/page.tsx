@@ -19,7 +19,8 @@ const TABS: [string, string, TrialStatus][] = [
 ]
 
 export default async function TrialsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  await requireUser(['SALES'])
+  const me = await requireUser(['SALES'])
+  const canPay = me.role === 'ADMIN' // only admin enters payments
   const sp = await searchParams
   const tab = TABS.find((t) => t[0] === sp.tab) ?? TABS[0]
   const today = day(0)
@@ -115,10 +116,10 @@ export default async function TrialsPage({ searchParams }: { searchParams: Promi
             <input type="hidden" name="self" value={`${list}&feedback=${feedbackFor.id}`} />
             <a href={`tel:${feedbackFor.lead.phone}`} className="btn-secondary w-full">Call {feedbackFor.lead.phone}</a>
             <div><label className="label">Feedback</label><textarea name="feedback" rows={3} className="input" defaultValue={feedbackFor.feedback ?? ''} placeholder="What did they think of the box?" /></div>
-            <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" name="paid" defaultChecked={feedbackFor.paid} className="size-4 accent-brand" /> Trial paid (Rs {feedbackFor.price})</label>
+            {canPay ? <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" name="paid" defaultChecked={feedbackFor.paid} className="size-4 accent-brand" /> Trial paid (Rs {feedbackFor.price})</label> : <p className="text-xs text-muted">Payment is entered by admin.</p>}
             <div><span className="label">Result *</span><Pills name="result" required options={[['MONTHLY', 'Monthly pack'], ['FOLLOW_UP', 'Follow up'], ['NOT_INTERESTED', 'Not interested']]} tones={{ MONTHLY: 'leaf', NOT_INTERESTED: 'red' }} /></div>
             <Reveal name="result" values={['MONTHLY']}>
-              <PackageFields start={day(1)} regions={regions} slots={st.slots} regionId={feedbackFor.lead.regionId} slot={feedbackFor.slot} price={st.monthlyPrice} bmPrice={st.buttermilkPrice} />
+              <PackageFields start={day(1)} regions={regions} slots={st.slots} regionId={feedbackFor.lead.regionId} slot={feedbackFor.slot} price={st.monthlyPrice} bmPrice={st.buttermilkPrice} canPay={canPay} />
             </Reveal>
             <Reveal name="result" values={['FOLLOW_UP']}>
               <div><label className="label">Next call date *</label><DateField name="next" defaultValue={dayInput(day(2))} /></div>

@@ -226,7 +226,7 @@ export async function completeFinished(leadIds: string[]) {
   }
 }
 
-// Kitchen manager calls monthly customers on delivery day 1, 5, 15, 26 (first month) or 15, 26.
+// Kitchen manager calls monthly customers on delivery day 1, 15, 26 (first month) or 15, 26.
 export async function logCustomerCall(
   packageId: string,
   dayNo: number,

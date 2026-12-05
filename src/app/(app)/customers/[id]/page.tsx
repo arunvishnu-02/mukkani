@@ -57,6 +57,7 @@ export default async function CustomerProfile({ params, searchParams }: { params
   if (!lead) notFound()
   const kitchen = user.role === 'KITCHEN'
   const sales = user.role !== 'KITCHEN'
+  const admin = user.role === 'ADMIN' // only admin enters payments
   const trial = lead.trialBoxes[0]
   const pkg = lead.packages.find((p) => p.status === 'ACTIVE') ?? lead.packages[lead.packages.length - 1]
   const plan = pkg ? planFor({ ...pkg, lead }, lead.attendance, today, await holidaySet()) : null
@@ -113,7 +114,7 @@ export default async function CustomerProfile({ params, searchParams }: { params
                 <div className="flex flex-wrap items-center gap-1.5">
                   <StatusChip map={PACKAGE_STATUS} value={pkg.status} />
                   {pkg.paid ? <Chip label={`Paid${pkg.paidAt ? ` ${fmtDay(pkg.paidAt)}` : ''}`} tone="leaf" /> : <Chip label="Not paid" tone="muted" />}
-                  {sales && (pkg.paid ? (
+                  {admin && (pkg.paid ? (
                     <form action={setPackagePaidAction}>
                       <input type="hidden" name="packageId" value={pkg.id} />
                       <input type="hidden" name="back" value={self} />
@@ -345,7 +346,7 @@ export default async function CustomerProfile({ params, searchParams }: { params
           </Drawer>
         )
       })()}
-      {sales && sp.pay && pkg && (
+      {admin && sp.pay && pkg && (
         <Drawer title={pkg.paid ? 'Payment' : 'Mark paid'} sub={`${lead.name} · Month ${pkg.number} · ${rupees(pkg.price + pkg.buttermilkQty * pkg.buttermilkPrice)}`} close={self}>
           <form action="/api/form/payment" method="post" encType="multipart/form-data" className="space-y-3.5">
             <input type="hidden" name="packageId" value={pkg.id} />
@@ -362,7 +363,7 @@ export default async function CustomerProfile({ params, searchParams }: { params
             <input type="hidden" name="leadId" value={lead.id} />
             <input type="hidden" name="back" value={self} />
             <input type="hidden" name="self" value={`${self}?start=1`} />
-            <PackageFields start={pkg ? nextStart : day(1)} regions={regions} slots={st.slots} regionId={lead.regionId} slot={lead.slot} price={st.monthlyPrice} bmPrice={st.buttermilkPrice} />
+            <PackageFields start={pkg ? nextStart : day(1)} regions={regions} slots={st.slots} regionId={lead.regionId} slot={lead.slot} price={st.monthlyPrice} bmPrice={st.buttermilkPrice} canPay={admin} />
             <div className="grid grid-cols-2 gap-2.5"><Link href={self} className="btn-secondary">Cancel</Link><SubmitButton className="btn">Start</SubmitButton></div>
           </form>
         </Drawer>

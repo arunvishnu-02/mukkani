@@ -183,7 +183,7 @@ export const REPORTS: Record<string, Report> = {
   },
   'customer-calls': {
     title: 'Customer calls',
-    about: 'Day 1, 5, 15 and 26 calls to monthly customers, with renewals',
+    about: 'Day 1 (new customers), day 15 and day 26 calls to monthly customers, with renewals',
     group: 'Kitchen',
     roles: ['KITCHEN', 'SALES'],
     date: 'Call date',

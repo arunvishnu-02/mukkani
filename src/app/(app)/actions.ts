@@ -57,14 +57,15 @@ async function attempt(form: FormData, fallback: string, fn: () => Promise<unkno
   redirect(to)
 }
 
-function packageStart(form: FormData): PackageStart {
+// Payment is entered by admin only: a Paid tick from anyone else is ignored.
+function packageStart(form: FormData, admin = false): PackageStart {
   return {
     startDate: date(form, 'startDate') ?? undefined,
     slot: s(form, 'slot'),
     deliveryTime: s(form, 'deliveryTime'),
     regionId: s(form, 'regionId'),
     buttermilkQty: Number(s(form, 'buttermilkQty') ?? 0),
-    paid: form.get('pkgPaid') === 'on',
+    paid: admin && form.get('pkgPaid') === 'on',
   }
 }
 
@@ -105,7 +106,7 @@ export async function createLead(form: FormData) {
   await log(lead.id, 'lead', 'Lead added', `Source: ${data.source.toLowerCase().replace('_', ' ')}`, user.id)
   if (startAs === 'TRIAL') await bookTrial(lead.id, user.id, date(form, 'trialDate') ?? day(1), data.slot)
   if (startAs === 'MONTHLY') {
-    await startPackage(lead.id, user.id, { startDate: date(form, 'startDate') ?? undefined, slot: data.slot, deliveryTime: data.deliveryTime, regionId: data.regionId, buttermilkQty: Number(s(form, 'buttermilkQty') ?? 0), paid: form.get('pkgPaid') === 'on' })
+    await startPackage(lead.id, user.id, { startDate: date(form, 'startDate') ?? undefined, slot: data.slot, deliveryTime: data.deliveryTime, regionId: data.regionId, buttermilkQty: Number(s(form, 'buttermilkQty') ?? 0), paid: user.role === 'ADMIN' && form.get('pkgPaid') === 'on' })
   }
   revalidatePath('/', 'layout')
   redirect(startAs === 'MONTHLY' ? `/customers/${lead.id}` : startAs === 'TRIAL' ? '/trials?tab=booked' : `/leads?lead=${lead.id}`)
@@ -201,7 +202,7 @@ export async function logCallAction(form: FormData) {
       trialDate: date(form, 'trialDate') ?? day(1),
       slot: s(form, 'trialSlot'),
       reason: reasonOf(form),
-      start: packageStart(form),
+      start: packageStart(form, user.role === 'ADMIN'),
     }),
   )
 }
@@ -221,10 +222,10 @@ export async function trialFeedbackAction(form: FormData) {
     trialFeedback(id, user.id, {
       result,
       feedback: s(form, 'feedback'),
-      paid: form.get('paid') === 'on',
+      paid: user.role === 'ADMIN' && form.get('paid') === 'on',
       next: date(form, 'next'),
       reason: reasonOf(form),
-      start: packageStart(form),
+      start: packageStart(form, user.role === 'ADMIN'),
     }),
   )
 }
@@ -232,7 +233,7 @@ export async function trialFeedbackAction(form: FormData) {
 export async function startPackageAction(form: FormData) {
   const user = await requireUser(['SALES', 'KITCHEN'])
   const id = z.string().uuid().parse(s(form, 'leadId'))
-  await attempt(form, `/customers/${id}`, () => startPackage(id, user.id, packageStart(form)))
+  await attempt(form, `/customers/${id}`, () => startPackage(id, user.id, packageStart(form, user.role === 'ADMIN')))
 }
 
 // Add-on drink add-on: Rs 299 a month per bottle, Mon/Wed/Fri, monthly customers only.
@@ -251,7 +252,7 @@ export async function setButtermilkAction(form: FormData) {
 
 // Monthly pack payment: marked paid when the money comes in, or back to not paid if it was a mistake.
 export async function setPackagePaidAction(form: FormData) {
-  const user = await requireUser(['SALES'])
+  const user = await requireUser([]) // admin only
   const id = z.string().uuid().parse(s(form, 'packageId'))
   const paid = s(form, 'paid') === 'yes'
   const p = await db.package.update({ where: { id }, data: { paid, paidAt: paid ? new Date() : null } })
