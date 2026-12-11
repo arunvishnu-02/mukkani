@@ -483,8 +483,54 @@ model Staff {
   emergencyName  String?
   emergencyPhone String?
   notes          String?
+  // HRM: employee code, job title (Admin, Sales, Cook, Rider...), monthly salary in rupees, bank or UPI for paying.
+  employeeCode   String?   @unique
+  designation    String?
+  salary         Int?
+  bankDetails    String?
+  // The shift this person works (and a second one). Empty = the default shift hours for their kind.
+  shiftId        String?   @db.Uuid
+  shift          Shift?    @relation("ShiftOne", fields: [shiftId], references: [id], onDelete: SetNull)
+  shift2Id       String?   @db.Uuid
+  shiftTwo       Shift?    @relation("ShiftTwo", fields: [shift2Id], references: [id], onDelete: SetNull)
   createdAt DateTime   @default(now())
   days      StaffDay[]
+  payslips  Payslip[]
+}
+
+// HRM: a work shift (name, start and end time, HH:MM India time).
+model Shift {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique
+  startTime String
+  endTime   String
+  createdAt DateTime @default(now())
+  first     Staff[]  @relation("ShiftOne")
+  second    Staff[]  @relation("ShiftTwo")
+}
+
+// HRM: one month's pay for one person, saved by admin. Monthly salary / working days x days present, plus
+// bonus, minus advance and other deductions.
+model Payslip {
+  id          String    @id @default(uuid()) @db.Uuid
+  staffId     String    @db.Uuid
+  staff       Staff     @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  month       String // YYYY-MM
+  salary      Int
+  workingDays Int
+  presentDays Int
+  absentDays  Int
+  gross       Int
+  bonus       Int       @default(0)
+  advance     Int       @default(0)
+  deduction   Int       @default(0)
+  net         Int
+  note        String?
+  paidAt      DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([staffId, month])
 }
 
 // One staff member on one day: ID card, uniform or dress code, in and out time, on-time pick-up, and for delivery the bike km.

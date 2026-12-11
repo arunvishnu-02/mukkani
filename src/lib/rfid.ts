@@ -99,7 +99,9 @@ export async function recordTap(uid: string): Promise<string> {
   } else {
     today = (await db.staffDay.findUnique({ where: { staffId_date: { staffId: person.id, date } } })) ?? {}
   }
-  const slot = pickSlot(person, today, time)
+  const shifts = person.shiftId || person.shift2Id ? await db.shift.findMany({ where: { id: { in: [person.shiftId, person.shift2Id].filter((x): x is string => !!x) } } }) : []
+  const hours = (sid: string | null) => { const x = shifts.find((h) => h.id === sid); return x ? ([x.startTime, x.endTime] as const) : undefined }
+  const slot = pickSlot({ ...person, s1: hours(person.shiftId), s2: hours(person.shift2Id) }, today, time)
   if (!('field' in slot)) return log(`${slot.ok ? 'OK' : 'NO'} ${name} ${slot.why}`, { time })
   const done = `OK ${name} ${slot.way}`
   if (test) return log(`${done} (test)`, { field: slot.field, time })
