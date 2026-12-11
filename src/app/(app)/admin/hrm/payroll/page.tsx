@@ -73,7 +73,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
                         <td className="td">{rupees(s.salary!)}</td>
                         <td className="td">{f.workingDays}</td>
                         <td className="td font-semibold text-leaf">{f.presentDays}</td>
-                        <td className="td text-warn">{f.absentDays || '–'}</td>
+                        <td className="td text-warn">{f.absentDays ? `${f.absentDays}${f.cutDays ? ` (${f.cutDays} cut)` : ''}` : '–'}</td>
                         <td className={`td ${f.missingDays ? 'font-semibold text-red' : 'text-muted'}`}>{f.missingDays || '–'}</td>
                         <td className="td font-semibold">{rupees(f.gross)}</td>
                         <td className="td"><input form={fid} name="bonus" inputMode="numeric" defaultValue={slip?.bonus || ''} className="input w-20 py-1" aria-label={`Bonus for ${s.name}`} /></td>
@@ -102,7 +102,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
           </table>
         )}
       </section>
-      <Callout tone="sky">Pay = monthly salary ÷ working days (Monday to Saturday, no holidays) × days present. Press Save on a row to keep that month&apos;s figures, then Mark paid when the money is sent. Late marks, half days, overtime and leave rules are not counted yet.</Callout>
+      <Callout tone="sky">Pay = monthly salary ÷ working days (Monday to Saturday, no holidays) × (days present + paid leave). Every Sunday is a leave day. The first 2 absent days a month are paid; each absent day after that is cut. Press Save on a row to keep that month&apos;s figures, then Mark paid when the money is sent. Late marks, half days and overtime are not counted yet.</Callout>
     </>
   )
 }

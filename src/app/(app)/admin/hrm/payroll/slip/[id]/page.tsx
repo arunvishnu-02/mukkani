@@ -5,6 +5,7 @@ import { requireUser } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { fmtDay } from '@/lib/dates'
 import { rupees } from '@/lib/labels'
+import { FREE_LEAVE } from '@/lib/payroll'
 import { PageHeader } from '@/components/ui'
 import { PrintButton } from '@/app/print/PrintButton'
 
@@ -31,6 +32,8 @@ export default async function Slip({ params }: { params: Promise<{ id: string }>
         {row('Working days', String(slip.workingDays))}
         {row('Days present', String(slip.presentDays))}
         {row('Days absent', String(slip.absentDays))}
+        {row('Paid leave (first 2 a month)', String(Math.min(slip.absentDays, FREE_LEAVE)))}
+        {slip.absentDays > FREE_LEAVE && row('Days cut from pay', String(slip.absentDays - FREE_LEAVE))}
         {row('Salary by attendance', rupees(slip.gross), true)}
         {slip.bonus > 0 && row('Bonus', `+ ${rupees(slip.bonus)}`)}
         {slip.advance > 0 && row('Advance taken', `- ${rupees(slip.advance)}`)}

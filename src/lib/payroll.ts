@@ -3,7 +3,9 @@ import { addDays, isSunday, keyOf } from './dates'
 // Monthly salary from attendance (HRM).
 // Working days = every day of the month except Sundays and office holidays.
 // Pay = monthly salary / working days x days present, then + bonus - advance - other deductions.
-// Late marks, half days, overtime and leave types are not counted yet (admin has not set those rules).
+// Every Sunday is a leave day (not counted). Each month the first 2 absent days are paid leave; from the 3rd absent
+// day on, one day's pay is cut for each. Late marks, half days and overtime are not counted yet.
+export const FREE_LEAVE = 2
 export type PayDay = { date: Date; attendance: string | null }
 
 export function monthDays(month: string): Date[] {
@@ -21,8 +23,9 @@ export function payFigures(opts: { month: string; salary: number; days: PayDay[]
   // A past working day nobody entered (and not before the person joined) is not paid until it is entered.
   const missing = working.filter((d) => d <= opts.today && !entered.has(keyOf(d)) && (!opts.joinDate || d >= opts.joinDate)).length
   const absent = working.filter((d) => entered.get(keyOf(d)) === 'ABSENT').length
-  const gross = working.length ? Math.round((opts.salary / working.length) * present) : 0
-  return { workingDays: working.length, presentDays: present, absentDays: absent, missingDays: missing, gross }
+  const paidLeave = Math.min(absent, FREE_LEAVE)
+  const gross = working.length ? Math.round((opts.salary / working.length) * (present + paidLeave)) : 0
+  return { workingDays: working.length, presentDays: present, absentDays: absent, paidLeave, cutDays: absent - paidLeave, missingDays: missing, gross }
 }
 
 export const netPay = (gross: number, bonus: number, advance: number, deduction: number) => Math.max(0, gross + bonus - advance - deduction)
