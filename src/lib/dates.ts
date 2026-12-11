@@ -46,6 +46,8 @@ export function longToday(): string {
   return new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'short', timeZone: TZ }).format(new Date())
 }
 
+// The current moment. Pages call this instead of new Date() so the time comes from one place (server pages run once per request).
+export const clockNow = () => new Date()
 export const addDays = (d: Date, n: number) => new Date(d.getTime() + n * 86_400_000)
 export const isSunday = (d: Date) => d.getUTCDay() === 0
 export const keyOf = (d: Date) => d.toISOString().slice(0, 10)

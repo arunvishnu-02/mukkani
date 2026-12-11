@@ -1,4 +1,4 @@
-# Runs on every push: type check and build. GitHub emails you if it fails. It does not change the server.
+# Runs on every push: type check, lint, tests, security audit and build. GitHub emails you if it fails. It does not change the server.
 name: check
 on: push
 permissions:
@@ -14,4 +14,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      # Fails only on a critical problem in the packages the live app runs.
+      - run: npm audit --omit=dev --audit-level=critical
       - run: npm run build

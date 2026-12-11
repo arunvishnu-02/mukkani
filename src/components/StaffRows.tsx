@@ -34,7 +34,7 @@ function Row({ kind, s }: { kind: 'KITCHEN' | 'DELIVERY'; s: StaffInit }) {
   const [att, setAtt] = useState(s.d?.attendance ?? '')
   const [a, setA] = useState(s.d?.startKm != null ? String(s.d.startKm) : '')
   const [b, setB] = useState(s.d?.endKm != null ? String(s.d.endKm) : '')
-  const [inT, setInT] = useState(s.d?.inTime ?? (kind === 'DELIVERY' ? DELIVERY_IN : ''))
+  const [inT] = useState(s.d?.inTime ?? (kind === 'DELIVERY' ? DELIVERY_IN : ''))
   const here = att === 'PRESENT'
   const km = a !== '' && b !== '' && Number(b) >= Number(a) ? Number(b) - Number(a) : null
   const off = <td className="td text-muted" colSpan={kind === 'KITCHEN' ? 5 : 9}>{att === 'ABSENT' ? 'Absent today. Nothing else to fill.' : 'Choose Present or Absent first.'}</td>

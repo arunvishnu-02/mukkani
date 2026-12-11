@@ -23,7 +23,6 @@ const date = (f: FormData, k: string) => (isDay(s(f, k)) ? parseDay(s(f, k)!) : 
 const back = (f: FormData, fallback: string) => s(f, 'back') ?? fallback
 const id = (f: FormData, k = 'id') => z.string().uuid().parse(s(f, k))
 const fail = (url: string, msg: string): never => redirect(`${url}${url.includes('?') ? '&' : '?'}error=${encodeURIComponent(msg)}`)
-const yesNo = (v: string | null) => (v === 'yes' ? true : v === 'no' ? false : null)
 const whole = (v: string | null, max: number) => (v == null ? null : z.coerce.number().int().min(0).max(max).parse(v))
 
 function done(path: string): never {
@@ -221,6 +220,7 @@ export async function saveStaffDay(form: FormData) {
   }
   if (rows.length === 0) fail(self, 'No staff to save')
   for (const r of rows) {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { staffId, date: _d, ...rest } = r.data as Prisma.StaffDayUncheckedCreateInput & { date: Date }
     await db.staffDay.upsert({ where: { staffId_date: { staffId, date: d } }, create: r.data, update: rest })
   }

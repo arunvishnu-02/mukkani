@@ -1,7 +1,7 @@
 import 'server-only'
 import { db } from '@/lib/db'
 import { day, keyOf } from '@/lib/dates'
-import { ATTENDANCE, CUSTOMER_STATUS, DUE_KINDS, ISSUE_STATUS, LEAD_CALL, LEAD_STATUS, PACKAGE_STATUS, SOURCE, TRIAL_RESULT, TRIAL_STATUS, sourceLabel } from '@/lib/labels'
+import { ATTENDANCE, CUSTOMER_STATUS, DUE_KINDS, ISSUE_STATUS, LEAD_CALL, LEAD_STATUS, PACKAGE_STATUS, TRIAL_RESULT, TRIAL_STATUS, sourceLabel } from '@/lib/labels'
 import type { Role } from '@/generated/prisma/enums'
 import type { Tone } from '@/lib/labels'
 

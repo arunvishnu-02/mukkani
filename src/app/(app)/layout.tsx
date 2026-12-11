@@ -1,5 +1,4 @@
 import { Suspense } from 'react'
-import { Clock } from '@/components/Clock'
 import { TableTools } from '@/components/TableTools'
 import { AutoRefresh } from '@/components/AutoRefresh'
 import { redirect } from 'next/navigation'

@@ -40,6 +40,7 @@ export async function cardTap(after: number) {
 }
 
 // The key is shown once. Only its fingerprint is stored.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function createDeviceKey(_: string | null): Promise<string> {
   await requireUser(['ADMIN'])
   const key = randomBytes(24).toString('base64url')

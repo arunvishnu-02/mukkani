@@ -1,5 +1,5 @@
 import Image from 'next/image'
-import { day, fmtDay, parseDay } from '@/lib/dates'
+import { clockNow, day, fmtDay, parseDay } from '@/lib/dates'
 import { daySheet, groupByRegion, swapTotals } from '@/lib/queries'
 import { getSettings } from '@/lib/settings'
 import { isButtermilkDay } from '@/lib/plan'
@@ -93,7 +93,7 @@ export default async function SheetPrint({ searchParams }: { searchParams: Promi
     if (close.applies && !close.done) {
       // Admin is told once a day which items stopped the sheet.
       const text = `Kitchen could not print the ${fmtDay(date)} sheet`
-      if (!(await db.adminNotice.findFirst({ where: { text, createdAt: { gte: new Date(Date.now() - 12 * 3_600_000) } } })))
+      if (!(await db.adminNotice.findFirst({ where: { text, createdAt: { gte: new Date(clockNow().getTime() - 12 * 3_600_000) } } })))
         await db.adminNotice.create({ data: { text, detail: close.items.filter((i) => !i.done).map((i) => `${i.label} (${i.who}): ${i.detail}`).join('\n'), byId: user.id, byName: user.name, byRole: user.role } })
       return (
         <div className="mx-auto max-w-[560px] space-y-4 rounded-xl bg-white p-6 text-ink shadow">
@@ -155,7 +155,7 @@ export default async function SheetPrint({ searchParams }: { searchParams: Promi
   }
   const boxGrams: [string, number][] = weights.filter((w) => w.boxGrams != null).map((w) => [w.fruit, w.boxGrams!])
   const excess: [string, number][] = weights.filter((w) => w.excessKg != null).map((w) => [w.fruit, w.excessKg!])
-  const Weights = ({ title, rows, unit = 'kg', blank = false }: { title: string; rows: [string, number][]; unit?: string; blank?: boolean }) => {
+  const weightsBlock = ({ title, rows, unit = 'kg', blank = false }: { title: string; rows: [string, number][]; unit?: string; blank?: boolean }) => {
     const items = lines(rows)
     return (
       <div className="rounded-xl border border-line p-3">
@@ -204,13 +204,13 @@ export default async function SheetPrint({ searchParams }: { searchParams: Promi
             {drinkDay && <div className="mt-1.5"><b>Butter milk (add-on drink):</b> {tot.drinks} bottle{tot.drinks === 1 ? '' : 's'} today</div>}
           </div>
           <div className="mt-4 grid grid-cols-3 gap-3">
-            <Weights title="Raw fruit came in" rows={raw} />
-            <Weights title="Cut for boxes" rows={cut} />
-            <Weights title="Wastage" rows={wasted} />
+            {weightsBlock({ title: 'Raw fruit came in', rows: raw })}
+            {weightsBlock({ title: 'Cut for boxes', rows: cut })}
+            {weightsBlock({ title: 'Wastage', rows: wasted })}
           </div>
           <div className="mt-3 grid grid-cols-3 gap-3">
-            <Weights title="1 box weight" rows={boxGrams} unit="grams" blank />
-            <Weights title="Excess" rows={excess} unit="kg" blank />
+            {weightsBlock({ title: '1 box weight', rows: boxGrams, unit: 'grams', blank: true })}
+            {weightsBlock({ title: 'Excess', rows: excess, unit: 'kg', blank: true })}
             <div />
           </div>
           <div className="flex-1" />

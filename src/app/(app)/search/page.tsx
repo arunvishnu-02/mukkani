@@ -1,7 +1,7 @@
 import { requireUser } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { fmtDay } from '@/lib/dates'
-import { CUSTOMER_STATUS, LEAD_STATUS, SOURCE, sourceLabel } from '@/lib/labels'
+import { CUSTOMER_STATUS, LEAD_STATUS, sourceLabel } from '@/lib/labels'
 import { Chip, Empty, PageHeader, StatusChip, Who } from '@/components/ui'
 
 // One search over every person in the system: leads, trial customers, monthly customers, not interested.

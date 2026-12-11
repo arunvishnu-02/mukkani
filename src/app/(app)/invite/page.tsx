@@ -6,6 +6,7 @@ import { SOURCE } from '@/lib/labels'
 import { waLink } from '@/lib/whatsapp'
 import { Callout, Chip, Empty, ErrorNote, PageHeader, Tile, Tiles } from '@/components/ui'
 import { CopyButton } from '@/components/CopyButton'
+import { clockNow } from '@/lib/dates'
 import { createInvite, deleteInvite } from '../ops-actions'
 
 const message = (name: string | null, link: string) => `Hi${name ? ` ${name.split(' ')[0]}` : ''}, this is Mukkani. Please tap the link below and fill in your details and home location, so we can deliver your fresh fruit and salad box.\n${link}`
@@ -22,8 +23,8 @@ export default async function InvitePage({ searchParams }: { searchParams: Promi
   ])
   const made = invites.find((i) => i.id === sp.new)
   const by = (id: string | null) => users.find((u) => u.id === id)?.name ?? '—'
-  const waiting = invites.filter((i) => !i.filledAt && i.expiresAt > new Date())
-  const today = new Date(Date.now() - 24 * 3_600_000)
+  const waiting = invites.filter((i) => !i.filledAt && i.expiresAt > clockNow())
+  const today = new Date(clockNow().getTime() - 24 * 3_600_000)
   const profile = (leadId: string) => (user.role === 'KITCHEN' ? `/customers/${leadId}` : `/leads?f=all&lead=${leadId}`)
   return (
     <>

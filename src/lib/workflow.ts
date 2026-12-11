@@ -93,7 +93,7 @@ export async function startPackage(leadId: string, byId: string, p: PackageStart
   // A double tap on Start must not make a second month.
   if (last && Date.now() - last.createdAt.getTime() < 60_000) return last
   const startDate = deliveryDayFrom(p.startDate ?? day(1))
-  const lead = await db.lead.findUniqueOrThrow({ where: { id: leadId } })
+  await db.lead.findUniqueOrThrow({ where: { id: leadId } }) // fails early when the customer does not exist
   const pkg = await db.package.create({
     data: {
       leadId,
