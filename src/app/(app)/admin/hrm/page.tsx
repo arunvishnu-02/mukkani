@@ -7,6 +7,8 @@ import { Callout, Chip, Drawer, Empty, ErrorNote, PageHeader, Tile, Tiles } from
 import { ConfirmButton } from '@/components/ConfirmButton'
 import { DateField } from '@/components/DateField'
 import { CardField } from '../staff/CardField'
+import { LateWarning } from '@/components/LateWarning'
+import { lateNow } from '@/lib/hrm'
 import { deleteEmployee, saveEmployee, setEmployeeActive } from './actions'
 
 const KIND: Record<string, string> = { KITCHEN: 'Kitchen', DELIVERY: 'Delivery', OFFICE: 'Office / Admin / Sales' }
@@ -17,6 +19,7 @@ export default async function Employees({ searchParams }: { searchParams: Promis
   await requireUser(['ADMIN'])
   const sp = await searchParams
   const today = day(0)
+  const late = await lateNow()
   const [staff, removed, shifts] = await Promise.all([
     db.staff.findMany({ where: { active: true }, include: { shift: true, shiftTwo: true }, orderBy: [{ kind: 'asc' }, { name: 'asc' }] }),
     db.staff.findMany({ where: { active: false }, orderBy: { name: 'asc' } }),
@@ -36,6 +39,7 @@ export default async function Employees({ searchParams }: { searchParams: Promis
         <Link href={`${self}?add=1`} scroll={false} className="btn">Add employee</Link>
       </PageHeader>
       <ErrorNote error={formOpen ? undefined : sp.error} />
+      <LateWarning late={late} />
       {sp.saved && <Callout tone="leaf">{sp.saved === 'new' ? 'New employee added.' : sp.saved === 'deleted' ? 'Employee deleted.' : 'Employee saved.'}</Callout>}
       <Tiles cols={4}>
         <Tile label="Employees" value={staff.length} sub={`${staff.filter((x) => x.kind === 'KITCHEN').length} kitchen · ${staff.filter((x) => x.kind === 'DELIVERY').length} delivery · ${staff.filter((x) => x.kind === 'OFFICE').length} office`} />
@@ -51,7 +55,7 @@ export default async function Employees({ searchParams }: { searchParams: Promis
               {staff.map((x) => (
                 <tr key={x.id} className="border-t border-line">
                   <td className="td text-muted">{x.employeeCode ?? '–'}</td>
-                  <td className="td font-semibold">{x.name}{x.joinDate && <div className="text-xs font-normal text-muted">joined {fmtDay(x.joinDate)}</div>}</td>
+                  <td className="td font-semibold"><Link href={`${self}/${x.id}`} className="hover:underline">{x.name}</Link>{late.some((l) => l.id === x.id) && <span className="ml-1.5"><Chip label="late today" tone="warn" /></span>}{x.joinDate && <div className="text-xs font-normal text-muted">joined {fmtDay(x.joinDate)}</div>}</td>
                   <td className="td">{x.designation ?? KIND[x.kind]}<div className="text-xs text-muted">{KIND[x.kind]}</div></td>
                   <td className="td">{x.phone ?? '–'}</td>
                   <td className="td font-semibold">{x.salary ? rupees(x.salary) : <Chip label="not set" tone="warn" />}</td>

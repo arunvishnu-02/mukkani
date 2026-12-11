@@ -7,6 +7,8 @@ import { KITCHEN_FIRST_FROM } from '@/lib/dayclose'
 import { Callout, Empty, ErrorNote, PageHeader, Tile, Tiles } from '@/components/ui'
 import { saveOfficeAttendance } from '../../ops-actions'
 import { OfficeTable, type OfficeInit } from '@/components/OfficeRows'
+import { LateWarning } from '@/components/LateWarning'
+import { lateNow } from '@/lib/hrm'
 import { DateField } from '@/components/DateField'
 import { parseDay, fmtWeekday } from '@/lib/dates'
 
@@ -22,6 +24,7 @@ export default async function AdminStaffPage({ searchParams }: { searchParams: P
   const first = new Date(Date.UTC(y, m - 1, 1))
   const last = new Date(Date.UTC(y, m, 0))
   const entryDay = /^\d{4}-\d{2}-\d{2}$/.test(sp.d ?? '') ? parseDay(sp.d!) : today
+  const late = await lateNow()
   const [staff, days, hol] = await Promise.all([
     db.staff.findMany({ where: { active: true }, orderBy: [{ kind: 'desc' }, { name: 'asc' }] }),
     db.staffDay.findMany({ where: { date: { gte: first, lte: last } } }),
@@ -55,6 +58,7 @@ export default async function AdminStaffPage({ searchParams }: { searchParams: P
         </div>
       </PageHeader>
       <ErrorNote error={sp.error} />
+      <LateWarning late={late} />
       <Tiles cols={4}>
         <Tile label="People on the list" value={staff.length} sub={`${staff.filter((s) => s.kind === 'KITCHEN').length} kitchen · ${staff.filter((s) => s.kind === 'DELIVERY').length} delivery · ${office.length} office`} />
         <Tile label="Present days" value={totals.present} sub="this month" tone="leaf" />
@@ -92,7 +96,7 @@ export default async function AdminStaffPage({ searchParams }: { searchParams: P
             <tbody>
               {rows.map(({ s, present, absent, missing }) => (
                 <tr key={s.id} className="border-t border-line">
-                  <td className="td text-left font-semibold whitespace-nowrap">{s.name}<div className="text-xs font-normal text-muted">{s.kind === 'DELIVERY' ? 'Delivery' : s.kind === 'OFFICE' ? 'Office' : 'Kitchen'}</div></td>
+                  <td className="td text-left font-semibold whitespace-nowrap"><Link href={`/admin/hrm/${s.id}`} className="hover:underline">{s.name}</Link><div className="text-xs font-normal text-muted">{s.kind === 'DELIVERY' ? 'Delivery' : s.kind === 'OFFICE' ? 'Office' : 'Kitchen'}</div></td>
                   {dates.map((d) => {
                     const r = of.get(`${s.id}|${keyOf(d)}`)
                     const a = r?.attendance

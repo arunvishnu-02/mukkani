@@ -1,3 +1,5 @@
+import { LateWarning } from '@/components/LateWarning'
+import { lateNow } from '@/lib/hrm'
 import Link from 'next/link'
 import { requireUser } from '@/lib/auth'
 import { db } from '@/lib/db'
@@ -99,6 +101,7 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
           ))}
         </div>
       </section>
+      <LateWarning late={await lateNow()} />
       <Tiles cols={5}>
         <Tile label="All leads" value={allLeads} sub={`+${f.leads} in ${month.label}`} />
         <Tile label="Active monthly" value={running.length} sub={`${f.newMonthly} new · ${f.renewals} renewed`} tone="leaf" />
